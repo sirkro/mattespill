@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Stjernebyggerne – mattespill</title>
+<style>
+  :root {
+    --bg1: #1b1446; --bg2: #3a1f6e; --card: #ffffff; --ink: #231a4a;
+    --accent: #ffb703; --good: #2a9d5c; --bad: #e76f51; --soft: #f1edff; --muted: #6b6390;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    color: var(--ink);
+    background: radial-gradient(circle at 20% 10%, #4b2f8f 0, transparent 40%),
+                radial-gradient(circle at 80% 90%, #233a8f 0, transparent 45%),
+                linear-gradient(160deg, var(--bg1), var(--bg2));
+    background-attachment: fixed;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  #app { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 16px; }
+  h1 { color: #fff; text-align: center; font-size: 2.1rem; margin: 12px 0 4px; letter-spacing: .5px; }
+  h2 { margin: 0 0 12px; }
+  .sub { color: #d9d0ff; text-align: center; margin: 0 0 18px; }
+  .card { background: var(--card); border-radius: 20px; padding: 18px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  button {
+    font: inherit; font-weight: 600; border: 0; border-radius: 14px; padding: 12px 16px;
+    cursor: pointer; background: var(--soft); color: var(--ink); transition: transform .08s;
+  }
+  button:active { transform: scale(.96); }
+  button.primary { background: var(--accent); color: #3a2500; }
+  button.big { font-size: 1.25rem; padding: 16px 22px; width: 100%; }
+  button.ghost { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.4); }
+  button.danger { background: #ffe1d9; color: #9a2c12; }
+  button:disabled { opacity: .4; cursor: default; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .row > * { flex: 1; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .profile-btn { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; margin-bottom: 10px; font-size: 1.15rem; }
+  .profile-btn .av { font-size: 2rem; }
+  .profile-btn small { display: block; font-weight: 400; color: var(--muted); }
+  input, select { font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid #d8d0f5; width: 100%; }
+  label { font-weight: 600; display: block; margin: 10px 0 6px; }
+  .stats { display: flex; gap: 10px; }
+  .stat { flex: 1; background: var(--soft); border-radius: 14px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 1.5rem; }
+  .stat span { font-size: .85rem; color: var(--muted); }
+  .topbar { display: flex; justify-content: space-between; align-items: center; color: #fff; margin-bottom: 10px; gap: 8px; }
+  .topbar .pill { background: rgba(255,255,255,.15); padding: 6px 12px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+  .progress { height: 12px; background: rgba(255,255,255,.2); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+  .progress > div { height: 100%; background: var(--accent); transition: width .3s; }
+  .question { font-size: 2rem; font-weight: 700; text-align: center; margin: 8px 0 12px; line-height: 1.3; }
+  .question.small { font-size: 1.35rem; }
+  .answer-box { font-size: 2.2rem; font-weight: 700; text-align: center; min-height: 64px; padding: 8px; border-radius: 14px; background: var(--soft); margin-bottom: 12px; letter-spacing: 2px; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .keypad button { font-size: 1.6rem; padding: 14px 0; }
+  .keypad .ok { grid-column: span 3; background: var(--accent); color: #3a2500; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choices button { font-size: 1.3rem; padding: 18px 10px; }
+  .hint { background: #fff4d6; border-left: 6px solid var(--accent); padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
+  .feedback { text-align: center; font-size: 1.4rem; font-weight: 700; min-height: 1.8rem; margin-bottom: 8px; }
+  .feedback.good { color: var(--good); }
+  .feedback.bad { color: var(--bad); }
+  .boss { background: linear-gradient(135deg, #fff, #ffe9e3); border: 3px solid var(--bad); }
+  .boss-title { text-align: center; color: var(--bad); font-weight: 800; font-size: 1.3rem; }
+  .figure { display: flex; justify-content: center; margin-bottom: 8px; }
+  .planet-wrap { display: flex; justify-content: center; }
+  .shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .shop button { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .shop .em { font-size: 2.2rem; }
+  .shop small { font-weight: 400; color: var(--muted); }
+  .center { text-align: center; }
+  .muted { color: var(--muted); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(10,5,30,.65); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  .modal-bg .card { max-width: 420px; width: 100%; }
+  .err { color: var(--bad); font-weight: 600; min-height: 1.4rem; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: 6px 4px; border-bottom: 1px solid #eee; text-align: left; }
+  .tag { display: inline-block; background: var(--soft); border-radius: 999px; padding: 3px 10px; margin: 2px; font-size: .85rem; }
+  .tag.done { background: #d9f5e5; }
+  .pop { animation: pop .5s ease; }
+  @keyframes pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.15) } 100% { transform: scale(1); opacity: 1 } }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 25% { transform: translateX(-8px) } 75% { transform: translateX(8px) } }
+  .skillpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .skillpick button { font-size: 1rem; }
+  .skillpick button .lvl { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); }
+.wide { max-width: 1150px !important; }
+  .td-layout { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 980px) { .td-layout { grid-template-columns: 1.6fr 1fr; align-items: start; } }
+  #td { width: 100%; height: auto; border-radius: 16px; display: block; box-shadow: 0 8px 24px rgba(0,0,0,.3); touch-action: manipulation; }
+  .td-wave { color: #fff; margin: 8px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .td-wave button { padding: 6px 14px; }
+  #td-panel .question { font-size: 1.5rem; }
+  #td-panel .keypad button { padding: 10px 0; font-size: 1.4rem; }
+.opp { font-family: "Consolas", "Courier New", monospace; font-size: 1.7rem; font-weight: 700; white-space: pre; line-height: 1.25; margin: 8px auto 0; width: max-content; background: #fff; padding: 6px 14px; border-radius: 10px; }
+  .opp-res { display: inline-block; border-top: 3px solid var(--ink); }
+.boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .board { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-height: 190px; }
+  .board small { color: rgba(255,255,255,.85); font-weight: 400; }
+.settings { margin-top: 14px; }
+  .settings summary { cursor: pointer; font-weight: 700; }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div id="app"></div>
+<div id="modal"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   Stjernebyggerne – et mattespill for 3. og 5. klasse
+   Alt lagres lokalt i nettleseren (localStorage).
+   ========================================================= */
+
+const STORE_KEY = "stjernebyggerne_v1";
+const AVATARS = ["🦊", "🐼", "🐯", "🐸", "🐙", "🦁", "🐨", "🐧", "🦖", "🐬"];
+const SHOP = [
+  { e: "🌱", n: "Spire", c: 20 },   { e: "🌷", n: "Tulipan", c: 30 },
+  { e: "🌳", n: "Tre", c: 40 },     { e: "🌻", n: "Solsikke", c: 40 },
+  { e: "🍄", n: "Sopp", c: 50 },    { e: "🏠", n: "Hus", c: 80 },
+  { e: "🐸", n: "Frosk", c: 80 },   { e: "🐶", n: "Hund", c: 100 },
+  { e: "🐱", n: "Katt", c: 100 },   { e: "🐢", n: "Skilpadde", c: 120 },
+  { e: "⛲", n: "Fontene", c: 150 }, { e: "🎡", n: "Pariserhjul", c: 180 },
+  { e: "🚀", n: "Romskip", c: 200 }, { e: "🌈", n: "Regnbue", c: 250 },
+  { e: "🏰", n: "Slott", c: 300 },  { e: "🛸", n: "UFO", c: 350 },
+  { e: "🦄", n: "Enhjørning", c: 400 }, { e: "🐉", n: "Drage", c: 500 },
+];
+const MAX_PLANET = 40;
+const QUESTIONS_PER_ROUND = 10;
+
+const SKILLS = {
+  1: [{ k: "telle", n: "Telling" }, { k: "pluss", n: "Pluss" }, { k: "minus", n: "Minus" }, { k: "sammenligne", n: "Større, mindre, lik" }],
+  2: [{ k: "pluss", n: "Pluss" }, { k: "minus", n: "Minus" }, { k: "plassverdi", n: "Enere, tiere, hundrere" }, { k: "partall", n: "Partall og oddetall" }, { k: "likhet", n: "Likhetstegnet" }, { k: "klokka", n: "Klokka" }, { k: "penger", n: "Penger" }],
+  3: [
+    { k: "pluss", n: "Pluss" },
+    { k: "minus", n: "Minus" },
+    { k: "gange", n: "Gange og dobling" },
+    { k: "dele", n: "Fordeling" },
+    { k: "sammenligne", n: "Større, mindre, lik" },
+    { k: "klokka", n: "Klokka" },
+    { k: "penger", n: "Penger" },
+  ],
+  4: [{ k: "pluss", n: "Pluss" }, { k: "minus", n: "Minus" }, { k: "gange", n: "Gangetabellen" }, { k: "dele", n: "Deling" }, { k: "regnearter", n: "Hvilket regnestykke?" }, { k: "klokka", n: "Klokka" }, { k: "geometri", n: "Omkrets og areal" }],
+  5: [
+    { k: "gange", n: "Gange" },
+    { k: "dele", n: "Dele" },
+    { k: "brok", n: "Brøk" },
+    { k: "bdp", n: "Brøk, desimal og prosent" },
+    { k: "likning", n: "Finn det ukjente tallet" },
+    { k: "tid", n: "Tid" },
+    { k: "geometri", n: "Omkrets og areal" },
+  ],
+  6: [{ k: "gange", n: "Gange" }, { k: "dele", n: "Dele" }, { k: "desimal", n: "Desimaltall" }, { k: "brok", n: "Brøk" }, { k: "prosent", n: "Prosent" }, { k: "geometri", n: "Areal og sirkel" }, { k: "likning", n: "Finn det ukjente tallet" }],
+  7: [{ k: "negative", n: "Negative tall" }, { k: "rekkefolge", n: "Regnerekkefølge" }, { k: "prosent", n: "Prosent" }, { k: "brok", n: "Brøk" }, { k: "likning", n: "Likninger" }, { k: "statistikk", n: "Gjennomsnitt, median, typetall" }],
+};
+const GRADES = [1, 2, 3, 4, 5, 6, 7];
+const DIFFS = { lett: { n: "Lett", range: [1, 1], speed: 0.6, lower: 0.4, energy: 80, choices: true }, normal: { n: "Normal", range: [1, 3], speed: 1 }, vanskelig: { n: "Utfordrende", range: [2, 3], speed: 1.2 } };
+function diffOf(p) { return DIFFS[p.diff] || DIFFS.normal; }
+// Lag en oppgave. På «Lett» kommer noen oppgaver fra klassetrinnet under.
+// Oppstilling av pluss/minus-stykker (kommaene står under hverandre).
+function oppstilling(a, op, b) {
+  const A = String(a).replace(".", ","), B = String(b).replace(".", ",");
+  const fr = (x) => (x.split(",")[1] || "").length, F = Math.max(fr(A), fr(B));
+  const pad = (x) => x + (F && !fr(x) ? " " : "") + " ".repeat(F - fr(x));
+  const a2 = pad(A), b2 = pad(B), w = Math.max(a2.length, b2.length) + 2;
+  return `<div class="opp">${esc(a2.padStart(w))}\n${esc(op + b2.padStart(w - 1))}\n<span class="opp-res">${esc("?".padStart(w))}</span></div>`;
+}
+function hintFig(q) {
+  if (q.opp) return oppstilling(...q.opp);
+  const m = /^([\d,]+) ([+−]) ([\d,]+)( =)?$/.exec(q.text);
+  if (!m || Number(m[1].replace(",", ".")) < 10 && Number(m[3].replace(",", ".")) < 10) return "";
+  return oppstilling(m[1], m[2], m[3]);
+}
+function makeQ(p, key, d) {
+  const df = diffOf(p);
+  let q;
+  if (df.lower && p.level > 1 && Math.random() < df.lower) { q = GEN[p.level - 1][pick(SKILLS[p.level - 1]).k](1); q.lower = true; }
+  else q = GEN[p.level][key](d);
+  return df.choices ? toChoices(q) : q;
+}
+// Gjør en tasteoppgave om til fire svaralternativer (brukes på «Lett»).
+function toChoices(q) {
+  if (q.kind !== "num") return q;
+  const a = q.ans, isDec = !Number.isInteger(a);
+  const steps = isDec ? [0.1, -0.1, 1, -1, 0.5, -0.5, 0.01] : a >= 20 ? [1, -1, 10, -10, 2, -2, 5] : [1, -1, 2, -2, 3, 4];
+  const cands = steps.map((s) => Math.round((a + s) * 1000) / 1000).filter((v) => v >= 0 && v !== a);
+  const correct = num(a);
+  const choices = mcFrom(correct, shuffle(cands.slice(0, 4)).concat(cands.slice(4)).map(num));
+  return Object.assign({}, q, { kind: "mc", ans: correct, choices, small: true, text: q.text + (q.noEq || q.small ? "" : " =") });
+}
+
+/* ---------------- Lagring ---------------- */
+function defaultState() {
+  return { settings: { pin: "1234" }, profiles: [] };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(STORE_KEY)) || defaultState(); }
+catch (e) { S = defaultState(); }
+if (!S.settings) S.settings = defaultState().settings;
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------------- Hjelpere ---------------- */
+const $ = (id) => document.getElementById(id);
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function today() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function nowStr() { const d = new Date(); return d.toLocaleDateString("no-NO", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("no-NO", { hour: "2-digit", minute: "2-digit" }); }
+function dec(x, n) { return (Math.round(x * Math.pow(10, n)) / Math.pow(10, n)).toFixed(n).replace(".", ","); }
+function num(x) { return Number.isInteger(x) ? String(x) : String(Math.round(x * 100) / 100).replace(".", ","); }
+function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+function frac(a, b) { return a + "/" + b; }
+
+function profile() { return S.profiles.find((p) => p.id === cur.pid); }
+function skillState(p, key) {
+  const k = p.level + "-" + key;
+  const [lo, hi] = diffOf(p).range;
+  if (!p.skills[k]) p.skills[k] = { d: lo, up: 0, down: 0, right: 0, wrong: 0, d3: 0, mastered: false };
+  const st = p.skills[k];
+  st.d = Math.min(hi, Math.max(lo, st.d));
+  return st;
+}
+function earnedToday(p) { if (!p.today || p.today.date !== today()) p.today = { date: today(), earned: 0 }; return p.today.earned; }
+
+/* =========================================================
+   Oppgavegeneratorer.  d = vanskelighetsgrad 1–3
+   Returnerer { kind: "num"|"mc", text, ans, choices?, hint, figure? }
+   ========================================================= */
+const TALLORD = ["ett", "to", "tre", "fire", "fem", "seks", "sju", "åtte", "ni", "ti", "elleve", "tolv"];
+function clockWords(h, m) {
+  const n = (x) => TALLORD[((x - 1) % 12 + 12) % 12];
+  const nx = h + 1;
+  switch (m) {
+    case 0: return "klokka " + n(h);
+    case 5: return "fem over " + n(h);
+    case 10: return "ti over " + n(h);
+    case 15: return "kvart over " + n(h);
+    case 20: return "ti på halv " + n(nx);
+    case 25: return "fem på halv " + n(nx);
+    case 30: return "halv " + n(nx);
+    case 35: return "fem over halv " + n(nx);
+    case 40: return "ti over halv " + n(nx);
+    case 45: return "kvart på " + n(nx);
+    case 50: return "ti på " + n(nx);
+    case 55: return "fem på " + n(nx);
+  }
+}
+function clockSvg(h, m) {
+  let s = '<svg width="190" height="190" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="#fff" stroke="#231a4a" stroke-width="6"/>';
+  for (let i = 1; i <= 12; i++) {
+    const a = (i * 30 - 90) * Math.PI / 180;
+    s += `<text x="${100 + 72 * Math.cos(a)}" y="${100 + 72 * Math.sin(a) + 7}" text-anchor="middle" font-size="20" font-weight="700" fill="#231a4a">${i}</text>`;
+  }
+  for (let i = 0; i < 60; i++) {
+    const a = (i * 6 - 90) * Math.PI / 180, r1 = i % 5 ? 86 : 82;
+    s += `<line x1="${100 + r1 * Math.cos(a)}" y1="${100 + r1 * Math.sin(a)}" x2="${100 + 90 * Math.cos(a)}" y2="${100 + 90 * Math.sin(a)}" stroke="#231a4a" stroke-width="${i % 5 ? 1 : 3}"/>`;
+  }
+  const ha = ((h % 12) + m / 60) * 30 - 90, ma = m * 6 - 90;
+  const hx = 100 + 45 * Math.cos(ha * Math.PI / 180), hy = 100 + 45 * Math.sin(ha * Math.PI / 180);
+  const mx = 100 + 70 * Math.cos(ma * Math.PI / 180), my = 100 + 70 * Math.sin(ma * Math.PI / 180);
+  s += `<line x1="100" y1="100" x2="${hx}" y2="${hy}" stroke="#e76f51" stroke-width="8" stroke-linecap="round"/>`;
+  s += `<line x1="100" y1="100" x2="${mx}" y2="${my}" stroke="#231a4a" stroke-width="5" stroke-linecap="round"/>`;
+  s += '<circle cx="100" cy="100" r="6" fill="#231a4a"/></svg>';
+  return s;
+}
+function rectSvg(w, h, labelW, labelH) {
+  const sc = Math.min(220 / w, 120 / h, 22);
+  const W = w * sc, H = h * sc;
+  return `<svg width="${W + 90}" height="${H + 60}" viewBox="0 0 ${W + 90} ${H + 60}">
+    <rect x="45" y="20" width="${W}" height="${H}" fill="#cfe8ff" stroke="#231a4a" stroke-width="3"/>
+    <text x="${45 + W / 2}" y="${H + 48}" text-anchor="middle" font-size="18" font-weight="700" fill="#231a4a">${labelW}</text>
+    <text x="38" y="${20 + H / 2 + 6}" text-anchor="end" font-size="18" font-weight="700" fill="#231a4a">${labelH}</text>
+  </svg>`;
+}
+function mcFrom(correct, distractors) {
+  const set = [correct];
+  for (const d of distractors) if (set.length < 4 && !set.includes(d)) set.push(d);
+  return shuffle(set);
+}
+
+function hhmm(t) { t = ((t % 1440) + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
+function varighet(m) { const h = Math.floor(m / 60), r = m % 60; return (h ? h + (h === 1 ? " time" : " timer") : "") + (h && r ? " og " : "") + (r ? r + " minutter" : ""); }
+
+const GEN = {
+  3: {
+    pluss(d) {
+      let a, b;
+      if (d === 1) { a = ri(2, 12); b = ri(2, 20 - a); }
+      else if (d === 2) { a = ri(11, 69); b = ri(3, 29); }
+      else { a = ri(11, 79) * 10; b = ri(1, 99 - a / 10) * 10; }
+      return { kind: "num", text: `${a} + ${b}`, ans: a + b,
+        hint: d === 1 ? `Start på ${Math.max(a, b)} og tell videre ${Math.min(a, b)} steg.`
+          : d === 2 ? "Legg sammen tierne først, og så enerne." : `Tenk i tiere: ${a / 10} tiere + ${b / 10} tiere.` };
+    },
+    minus(d) {
+      let a, b;
+      if (d === 1) { a = ri(6, 20); b = ri(1, a - 1); }
+      else if (d === 2) { a = ri(25, 99); b = ri(3, Math.min(29, a - 5)); }
+      else { a = ri(20, 99) * 10; b = ri(1, a / 10 - 1) * 10; }
+      return { kind: "num", text: `${a} − ${b}`, ans: a - b,
+        hint: d === 3 ? `Tenk i tiere: ${a / 10} tiere − ${b / 10} tiere.` : `Tenk: hva må du legge til ${b} for å komme til ${a}?` };
+    },
+    gange(d) {
+      if (d === 3 && Math.random() < 0.4) {
+        if (Math.random() < 0.5) { const x = ri(6, 45); return { kind: "num", small: true, text: `Hva er det dobbelte av ${x}?`, ans: 2 * x, hint: `Det dobbelte er ${x} + ${x}.` }; }
+        const x = 2 * ri(5, 45); return { kind: "num", small: true, text: `Hva er halvparten av ${x}?`, ans: x / 2, hint: "Del i to like store deler. Ta gjerne tierne og enerne hver for seg." };
+      }
+      const t = pick(d === 1 ? [2, 5, 10] : [2, 3, 4, 5, 10]), b = ri(1, 10);
+      const [x, y] = Math.random() < 0.5 ? [t, b] : [b, t];
+      return { kind: "num", text: `${x} · ${y}`, ans: x * y,
+        hint: `Tell i ${t}-gangen: ${Array.from({ length: Math.min(b, 4) }, (_, i) => t * (i + 1)).join(", ")} …` };
+    },
+    dele(d) {
+      const t = pick(d === 3 ? [2, 3, 4, 5] : [2, 5, 10]), b = ri(1, d === 1 ? 5 : 10);
+      const [ting, hvem] = pick([["kjeks", "barn"], ["klinkekuler", "venner"], ["epler", "kurver"], ["klistremerker", "barn"], ["blyanter", "pulter"]]);
+      return { kind: "num", small: true, text: `${t * b} ${ting} deles likt på ${t} ${hvem}. Hvor mange blir det til hver?`, ans: b,
+        hint: `Del ut én til hver om gangen, eller tenk: hvor mange ganger ${t} blir ${t * b}?` };
+    },
+    sammenligne(d) {
+      let L, R, ls, rs;
+      if (d === 1) { L = ri(5, 30); R = Math.random() < 0.25 ? L : ri(5, 30); ls = String(L); rs = String(R); }
+      else if (d === 2) { const a = ri(3, 15), b = ri(2, 10); L = a + b; R = Math.random() < 0.33 ? L : L + pick([-2, -1, 1, 2]); ls = `${a} + ${b}`; rs = String(R); }
+      else { const a = ri(2, 5), b = ri(2, 10), c = ri(2, 10); L = a * b; const alt = [L, L + c, Math.max(1, L - c)]; R = pick(alt); ls = `${a} · ${b}`; rs = String(R); if (Math.random() < 0.4) { const e = ri(1, R - 1 > 0 ? R - 1 : 1); rs = `${R - e} + ${e}`; } }
+      const ans = L < R ? "<" : L > R ? ">" : "=";
+      return { kind: "mc", text: `${ls}  ☐  ${rs}`, ans, choices: ["<", "=", ">"],
+        hint: "Regn ut hver side først. Den åpne siden av < og > peker mot det største tallet." };
+    },
+    klokka(d) {
+      const mins = d === 1 ? [0, 30] : d === 2 ? [0, 15, 30, 45] : [0, 5, 10, 15, 30, 45, 50, 55];
+      const h = ri(1, 12), m = pick(mins);
+      const correct = clockWords(h, m);
+      const wrong = [];
+      if (m === 30) wrong.push("halv " + TALLORD[(h - 1 + 12) % 12]);
+      if (m === 45) wrong.push("kvart over " + TALLORD[h % 12]);
+      if (m === 15) wrong.push("kvart på " + TALLORD[(h - 1 + 12) % 12]);
+      wrong.push(clockWords(h, pick(mins)), clockWords(h % 12 + 1, m));
+      for (let i = 0; i < 40; i++) wrong.push(clockWords(ri(1, 12), pick(mins)));
+      return { kind: "mc", text: "Hva er klokka?", small: true, figure: clockSvg(h, m), ans: correct, choices: mcFrom(correct, wrong),
+        hint: "Den korte røde viseren viser timen, den lange viser minuttene. «Halv tre» betyr en halvtime før tre." };
+    },
+    penger(d) {
+      const ting = ["en is", "et viskelær", "en bok", "et klistremerke", "en ball", "en saft", "et blad", "en yoyo"];
+      if (d === 3) {
+        const a = ri(15, 60), b = ri(10, 35), t1 = pick(ting); let t2 = pick(ting); while (t2 === t1) t2 = pick(ting);
+        return { kind: "num", small: true, text: `Du kjøper ${t1} til ${a} kr og ${t2} til ${b} kr. Hvor mye koster det til sammen?`, ans: a + b,
+          hint: "Sett opp regnestykket og legg sammen enerne først, så tierne.", opp: [a, "+", b] };
+      }
+      const have = d === 1 ? 20 : pick([50, 100]);
+      const price = d === 1 ? ri(3, 17) : ri(11, have - 4);
+      return { kind: "num", small: true, text: `Du har ${have} kr og kjøper ${pick(ting)} til ${price} kr. Hvor mye får du igjen?`, ans: have - price,
+        hint: "Sett opp regnestykket og trekk fra enerne først, så tierne.", opp: [have, "−", price] };
+    },
+  },
+  5: {
+    gange(d) {
+      let a, b;
+      if (d === 1) { a = ri(11, 39); b = ri(2, 5); }
+      else if (d === 2) { a = ri(12, 99); b = ri(2, 9); if (Math.random() < 0.3) { a = ri(2, 99); b = pick([10, 100]); } }
+      else { a = ri(101, 299); b = ri(2, 6); }
+      const hint = b >= 10 ? `Når du ganger med ${b}, legger du til ${b === 10 ? "én null" : "to nuller"}.`
+        : a >= 100 ? `Del opp: ${a} · ${b} = ${Math.floor(a / 100) * 100} · ${b} + ${a % 100} · ${b}`
+        : `Del opp: ${a} · ${b} = ${Math.floor(a / 10) * 10} · ${b} + ${a % 10} · ${b}`;
+      return { kind: "num", text: `${a} · ${b}`, ans: a * b, hint };
+    },
+    dele(d) {
+      let b, q;
+      if (d === 1) { b = ri(2, 9); q = ri(2, 10); }
+      else if (d === 2) { b = ri(2, 5); q = ri(11, 25); }
+      else { b = ri(3, 9); q = ri(11, 30); }
+      return { kind: "num", text: `${b * q} : ${b}`, ans: q,
+        hint: q > 10 ? `Del opp: ${b} · 10 = ${b * 10}. Hvor mye er igjen, og hvor mange ${b}-ere er det i resten?` : `Hvilket tall ganget med ${b} blir ${b * q}?` };
+    },
+    brok(d) {
+      if (Math.random() < 0.55) {
+        let t, n;
+        if (d === 1) { n = pick([2, 4, 10]); t = 1; }
+        else if (d === 2) { n = pick([3, 5, 6, 8]); t = 1; }
+        else { n = pick([3, 4, 5, 10]); t = ri(2, n - 1); }
+        const whole = n * ri(2, 10);
+        return { kind: "num", text: `Hva er ${frac(t, n)} av ${whole}?`, small: true, ans: whole / n * t,
+          hint: `Del ${whole} på ${n} (nevneren). ` + (t > 1 ? `Gang så svaret med ${t}.` : "") };
+      }
+      const pool = d === 1 ? [[1, 2], [1, 3], [1, 4]] : d === 2 ? [[2, 3], [3, 4], [2, 5], [1, 5]] : [[3, 5], [5, 6], [3, 8], [3, 10]];
+      const [a, b] = pick(pool), k = ri(2, d === 3 ? 4 : 3);
+      const correct = frac(a * k, b * k);
+      const wrong = [frac(a + k, b + k), frac(a * k, b * k + 1), frac(b, a), frac(a * k + 1, b * k), frac(a, b * k), frac(a * (k + 1), b * k)]
+        .filter((f) => { const [x, y] = f.split("/").map(Number); return x * b !== y * a; });
+      return { kind: "mc", text: `Hvilken brøk er like stor som ${frac(a, b)}?`, small: true, ans: correct, choices: mcFrom(correct, wrong),
+        hint: "Like brøker får du ved å gange teller og nevner med det samme tallet." };
+    },
+    bdp(d) {
+      // [teller, nevner, desimal, prosent]
+      const pool = d === 1 ? [[1, 2], [1, 10], [1, 4]] : d === 2 ? [[1, 4], [3, 4], [1, 5], [3, 10], [1, 2]] : [[2, 5], [3, 5], [7, 10], [3, 4], [1, 20]];
+      const [t, n] = pick(pool), v = t / n, pct = Math.round(v * 100), nd = pct % 10 ? 2 : 1;
+      const typ = d === 1 ? ri(0, 1) : ri(0, 2);
+      if (typ === 0) {
+        const correct = dec(v, nd);
+        const wrong = [`${t},${n}`, `0,${n}`, dec(n / 100, 2), dec(v + 0.1, nd), dec(Math.abs(v - 0.05), 2), `${n},${t}`].filter((w) => w !== correct);
+        return { kind: "mc", small: true, text: `Hvilket desimaltall er lik ${frac(t, n)}?`, ans: correct, choices: mcFrom(correct, wrong),
+          hint: `Tenk på hundredeler: ${frac(t, n)} = ${frac(pct, 100)}.` };
+      }
+      if (typ === 1) {
+        const correct = pct + " %";
+        const wrong = [`${t}${n} %`, `${n} %`, `${t * 10} %`, `${pct + 10} %`, `${Math.max(5, pct - 15)} %`].filter((w) => w !== correct);
+        return { kind: "mc", small: true, text: `Hvor mange prosent er ${frac(t, n)}?`, ans: correct, choices: mcFrom(correct, wrong),
+          hint: `Prosent betyr hundredeler. Gjør om ${frac(t, n)} til en brøk med 100 i nevneren.` };
+      }
+      const whole = 100 * ri(1, 5);
+      return { kind: "num", small: true, text: `Hva er ${pct} % av ${whole}?`, ans: whole * pct / 100,
+        hint: `${pct} % er det samme som ${frac(t, n)}. Del ${whole} på ${n} og gang med ${t}.` };
+    },
+    likning(d) {
+      const B = "☐";
+      if (d === 1) { const x = ri(3, 40), a = ri(3, 40); return Math.random() < 0.5
+        ? { kind: "num", noEq: true, text: `${B} + ${a} = ${x + a}`, ans: x, hint: `Hvilket tall pluss ${a} blir ${x + a}? Prøv ${x + a} − ${a}.` }
+        : { kind: "num", noEq: true, text: `${x + a} − ${B} = ${x}`, ans: a, hint: `Hvor mye må du ta bort fra ${x + a} for å få ${x}?` }; }
+      if (d === 2) { const a = ri(2, 9), x = ri(2, 10); return Math.random() < 0.5
+        ? { kind: "num", noEq: true, text: `${a} · ${B} = ${a * x}`, ans: x, hint: `Tenk ${a}-gangen: ${a} ganger hva blir ${a * x}?` }
+        : { kind: "num", noEq: true, text: `${B} : ${a} = ${x}`, ans: a * x, hint: `Hvis du deler på ${a} og får ${x}, må tallet være ${a} · ${x}.` }; }
+      const a = ri(2, 6), x = ri(2, 10), c = ri(1, 20);
+      return { kind: "num", noEq: true, text: `${a} · ${B} + ${c} = ${a * x + c}`, ans: x,
+        hint: `Ta først bort ${c}: ${a} · ${B} = ${a * x}. Hva er ${B} da?` };
+    },
+    tid(d) {
+      const akt = pick(["Filmen", "Fotballtreningen", "Bussturen", "Bursdagen", "Svømmeøkta"]);
+      if (d === 1) {
+        const start = ri(14, 19) * 60 + pick([0, 30]), dur = pick([30, 60, 90, 120]), slutt = start + dur;
+        const correct = hhmm(slutt);
+        return { kind: "mc", small: true, text: `${akt} starter ${hhmm(start)} og varer ${varighet(dur)}. Når er den ferdig?`, ans: correct,
+          choices: mcFrom(correct, [hhmm(slutt + 30), hhmm(slutt - 30), hhmm(slutt + 60), hhmm(start + dur / 60 * 100)]),
+          hint: "Legg til hele timer først, og så minuttene." };
+      }
+      if (d === 2) {
+        const start = ri(8, 18) * 60 + pick([0, 15, 30, 45]), dur = pick([15, 30, 45, 60, 75, 90]);
+        return { kind: "num", small: true, text: `${akt} starter ${hhmm(start)} og slutter ${hhmm(start + dur)}. Hvor mange minutter varer den?`, ans: dur,
+          hint: "Tell i kvarter (15 minutter) eller til neste hele time først." };
+      }
+      const start = ri(8, 18) * 60 + 5 * ri(0, 11), dur = 5 * ri(5, 22), slutt = start + dur;
+      const correct = hhmm(slutt);
+      return { kind: "mc", small: true, text: `${akt} starter ${hhmm(start)} og varer ${dur} minutter. Når er den ferdig?`, ans: correct,
+        choices: mcFrom(correct, [hhmm(slutt + 10), hhmm(slutt - 10), hhmm(start + dur + 40), hhmm(slutt + 60), hhmm(slutt - 5)]),
+        hint: "Regn først til neste hele time, og legg til resten av minuttene etterpå. En time har 60 minutter." };
+    },
+    geometri(d) {
+      if (d === 1) {
+        const w = ri(3, 10), h = ri(2, 7);
+        return { kind: "num", text: "Hva er omkretsen? (cm)", small: true, figure: rectSvg(w, h, w + " cm", h + " cm"), ans: 2 * (w + h),
+          hint: "Omkrets er alle sidene lagt sammen. Et rektangel har to like lange og to like korte sider." };
+      }
+      if (d === 2) {
+        const w = ri(3, 10), h = ri(2, 8);
+        return { kind: "num", text: "Hva er arealet? (cm²)", small: true, figure: rectSvg(w, h, w + " cm", h + " cm"), ans: w * h,
+          hint: "Areal = lengde · bredde. Det er så mange små ruter på 1 cm² som får plass." };
+      }
+      const w = ri(3, 10), h = ri(2, 8);
+      if (Math.random() < 0.5)
+        return { kind: "num", text: `Arealet er ${w * h} cm². Hvor lang er siden med «?» (cm)`, small: true, figure: rectSvg(w, h, w + " cm", "?"), ans: h,
+          hint: `Areal = lengde · bredde. Hvilket tall ganget med ${w} blir ${w * h}?` };
+      return { kind: "num", text: `Omkretsen er ${2 * (w + h)} cm. Hvor lang er siden med «?» (cm)`, small: true, figure: rectSvg(w, h, w + " cm", "?"), ans: h,
+        hint: `To sider er ${w} cm hver. Trekk dem fra omkretsen og del resten på 2.` };
+    },
+  },
+};
+
+/* ---------- Flere klassetrinn ---------- */
+function neg(x) { return x < 0 ? "−" + (-x) : String(x); }
+function clockQ(mins) {
+  const h = ri(1, 12), m = pick(mins), correct = clockWords(h, m), wrong = [];
+  if (m === 30) wrong.push("halv " + TALLORD[(h - 1 + 12) % 12]);
+  if (m === 45) wrong.push("kvart over " + TALLORD[h % 12]);
+  if (m === 15) wrong.push("kvart på " + TALLORD[(h - 1 + 12) % 12]);
+  wrong.push(clockWords(h % 12 + 1, m));
+  for (let i = 0; i < 40; i++) wrong.push(clockWords(ri(1, 12), pick(mins)));
+  return { kind: "mc", text: "Hva er klokka?", small: true, figure: clockSvg(h, m), ans: correct, choices: mcFrom(correct, wrong),
+    hint: "Den korte røde viseren viser timen, den lange viser minuttene. «Halv tre» betyr en halvtime før tre." };
+}
+function intMC(ans, cands) { return mcFrom(neg(ans), cands.filter((c) => c !== ans).map(neg).concat([ans + 1, ans - 1, ans + 2, -ans || 3, ans + 10].map(neg))); }
+function fracVal(f) { const [a, b] = f.split("/").map(Number); return a / b; }
+function fracMC(correct, wrong) { const v = fracVal(correct); return mcFrom(correct, wrong.filter((w) => Math.abs(fracVal(w) - v) > 1e-9 && fracVal(w) > 0)); }
+function emojiFig(e, n) { return `<div style="font-size:2rem;max-width:320px;text-align:center;line-height:1.4">${Array.from({ length: n }, (_, i) => e + ((i + 1) % 5 === 0 ? " " : "")).join("")}</div>`; }
+function triSvg(g, h) {
+  const sc = Math.min(200 / g, 110 / h, 20), W = g * sc, H = h * sc, tx = 45 + W * 0.35;
+  return `<svg width="${W + 90}" height="${H + 60}" viewBox="0 0 ${W + 90} ${H + 60}">
+    <polygon points="45,${20 + H} ${45 + W},${20 + H} ${tx},20" fill="#ffe3b3" stroke="#231a4a" stroke-width="3"/>
+    <line x1="${tx}" y1="20" x2="${tx}" y2="${20 + H}" stroke="#e76f51" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="${45 + W / 2}" y="${H + 48}" text-anchor="middle" font-size="18" font-weight="700" fill="#231a4a">${g} cm</text>
+    <text x="${tx + 8}" y="${20 + H / 2}" font-size="18" font-weight="700" fill="#e76f51">${h} cm</text></svg>`;
+}
+
+const TELLEMOJI = ["🍎", "⭐", "🐟", "🎈", "🐞", "🚗", "🌸"];
+GEN[1] = {
+  telle(d) {
+    if (d === 1) { const n = ri(2, 10), e = pick(TELLEMOJI); return { kind: "num", small: true, text: "Hvor mange er det?", figure: emojiFig(e, n), ans: n, hint: "Pek på én og én mens du teller." }; }
+    if (d === 2) { const n = ri(2, 19); return Math.random() < 0.5
+      ? { kind: "num", small: true, text: `Hvilket tall kommer etter ${n}?`, ans: n + 1, hint: `Tell: ${n}, …` }
+      : { kind: "num", small: true, text: `Hvilket tall kommer før ${n}?`, ans: n - 1, hint: `Tell baklengs fra ${n}.` }; }
+    const step = pick([2, 5, 10]), s = step * ri(0, 3);
+    return { kind: "num", small: true, text: `Tell videre: ${s}, ${s + step}, ${s + 2 * step}, ☐`, ans: s + 3 * step, hint: `Tallene øker med ${step} hver gang.` };
+  },
+  pluss(d) {
+    const max = [5, 10, 20][d - 1], a = ri(1, max - 1), b = ri(1, max - a);
+    return { kind: "num", text: `${a} + ${b}`, ans: a + b, figure: d === 1 ? emojiFig("🍎", a) + '<div style="font-size:2rem;padding:0 8px">+</div>' + emojiFig("🍐", b) : null, hint: `Start på ${Math.max(a, b)} og tell videre ${Math.min(a, b)} steg.` };
+  },
+  minus(d) {
+    const max = [5, 10, 20][d - 1], a = ri(2, max), b = ri(1, a - 1);
+    return { kind: "num", text: `${a} − ${b}`, ans: a - b, figure: d === 1 ? emojiFig("🍪", a) : null, hint: d === 1 ? `Det er ${a} kjeks. Tenk at du spiser ${b}. Hvor mange er igjen?` : `Tell baklengs ${b} steg fra ${a}.` };
+  },
+  sammenligne(d) {
+    let L, R, ls, rs;
+    if (d < 3) { const max = d === 1 ? 10 : 20; L = ri(1, max); R = Math.random() < 0.25 ? L : ri(1, max); ls = String(L); rs = String(R); }
+    else { const a = ri(1, 6), b = ri(1, 4); L = a + b; R = Math.random() < 0.33 ? L : Math.max(1, L + pick([-1, 1, 2])); ls = `${a} + ${b}`; rs = String(R); }
+    return { kind: "mc", text: `${ls}  ☐  ${rs}`, ans: L < R ? "<" : L > R ? ">" : "=", choices: ["<", "=", ">"], hint: "Den åpne siden av < og > peker mot det største tallet, som en sulten krokodille." };
+  },
+};
+GEN[2] = {
+  pluss(d) {
+    let a, b;
+    if (d === 1) { a = ri(3, 15); b = ri(2, 20 - a); }
+    else if (d === 2) { a = ri(1, 6) * 10 + ri(0, 5); b = ri(1, 3) * 10 + ri(0, 4); }
+    else { a = ri(15, 59); b = ri(6, 39); }
+    return { kind: "num", text: `${a} + ${b}`, ans: a + b, hint: "Legg sammen tierne først, og så enerne." };
+  },
+  minus(d) {
+    let a, b;
+    if (d === 1) { a = ri(8, 20); b = ri(2, a - 2); }
+    else if (d === 2) { a = ri(4, 9) * 10 + ri(5, 9); b = ri(1, 3) * 10 + ri(0, 5); }
+    else { a = ri(30, 99); b = ri(6, a - 10); }
+    return { kind: "num", text: `${a} − ${b}`, ans: a - b, hint: `Bruk tallinja: hopp fra ${b} opp til ${a}. Hvor langt hoppet du?` };
+  },
+  plassverdi(d) {
+    if (d === 1) { const t = ri(1, 9), e = ri(0, 9); return { kind: "num", small: true, text: `${t} tiere og ${e} enere. Hvilket tall er det?`, ans: 10 * t + e, hint: `${t} tiere er ${10 * t}.` }; }
+    if (d === 2) { const n = ri(11, 99); return { kind: "num", small: true, text: `Hvor mange tiere er det i ${n}?`, ans: Math.floor(n / 10), hint: "Tiersifferet står til venstre for enersifferet." }; }
+    const h = ri(1, 9), t = ri(0, 9), e = ri(0, 9);
+    return { kind: "num", small: true, text: `${h} hundrere, ${t} tiere og ${e} enere. Hvilket tall er det?`, ans: 100 * h + 10 * t + e, hint: `${h} hundrere er ${100 * h}.` };
+  },
+  partall(d) {
+    const n = ri(1, [10, 30, 100][d - 1]);
+    return { kind: "mc", small: true, text: `Er ${n} et partall eller et oddetall?`, ans: n % 2 ? "Oddetall" : "Partall", choices: ["Partall", "Oddetall"], hint: "Partall kan deles i to like grupper. De slutter på 0, 2, 4, 6 eller 8." };
+  },
+  likhet(d) {
+    const max = [10, 20, 50][d - 1], a = ri(1, max - 2), b = ri(1, max - a), c = ri(1, a + b - 1);
+    return { kind: "num", noEq: true, text: `${a} + ${b} = ☐ + ${c}`, ans: a + b - c, hint: `Likhetstegnet betyr «like mye». Venstre side er ${a + b}. Hva må til for at høyre side også blir ${a + b}?` };
+  },
+  klokka(d) { return clockQ([[0], [0, 30], [0, 15, 30, 45]][d - 1]); },
+  penger(d) {
+    if (d === 1) { const t = ri(1, 4), f = ri(0, 2), e = ri(0, 4);
+      return { kind: "num", small: true, text: `Du har ${t} ${t === 1 ? "tikrone" : "tikroner"}, ${f} ${f === 1 ? "femkrone" : "femkroner"} og ${e} ${e === 1 ? "enkrone" : "enkroner"}. Hvor mange kroner har du?`, ans: 10 * t + 5 * f + e, hint: "Tell tikronene først, så femkronene, så enkronene." }; }
+    return GEN[3].penger(d - 1);
+  },
+};
+GEN[4] = {
+  pluss(d) {
+    let a, b;
+    if (d === 1) { a = ri(15, 69); b = ri(15, 99 - a); }
+    else if (d === 2) { a = ri(110, 690); b = ri(110, 990 - a); }
+    else { a = ri(120, 799); b = ri(15, 999 - a); }
+    return { kind: "num", text: `${a} + ${b}`, ans: a + b, hint: "Legg sammen hver plass for seg: enere, tiere og hundrere. Husk mente!" };
+  },
+  minus(d) {
+    let a, b;
+    if (d === 1) { a = ri(40, 99); b = ri(12, a - 10); }
+    else if (d === 2) { a = ri(300, 900); b = ri(110, a - 50); }
+    else { a = ri(200, 999); b = ri(30, a - 50); }
+    return { kind: "num", text: `${a} − ${b}`, ans: a - b, hint: `Tenk: hva må du legge til ${b} for å komme til ${a}?` };
+  },
+  gange(d) {
+    if (d === 3 && Math.random() < 0.35) { const a = ri(2, 9), b = pick([10, 20, 30, 40, 50]); return { kind: "num", text: `${a} · ${b}`, ans: a * b, hint: `${a} · ${b / 10} = ${a * b / 10}. Legg så på en null.` }; }
+    const t = pick(d === 1 ? [2, 3, 4, 5, 10] : d === 2 ? [6, 7, 8, 9] : [3, 4, 6, 7, 8, 9]), b = ri(2, 10);
+    return { kind: "num", text: Math.random() < 0.5 ? `${t} · ${b}` : `${b} · ${t}`, ans: t * b, hint: `Tenk ${t}-gangen. Du kan også dele opp: ${t} · ${b} = ${t} · ${b - 1} + ${t}.` };
+  },
+  dele(d) {
+    const t = pick(d === 1 ? [2, 5, 10] : d === 2 ? [3, 4, 6] : [7, 8, 9]), b = ri(2, 10);
+    return { kind: "num", text: `${t * b} : ${t}`, ans: b, hint: `Hvor mange ganger ${t} blir ${t * b}? Bruk ${t}-gangen baklengs.` };
+  },
+  regnearter(d) {
+    const a = ri(3, 8), b = ri(3, 9);
+    const cases = [
+      { t: `${a} poser med ${b} epler i hver. Hvor mange epler er det til sammen?`, c: `${a} · ${b}`, w: [`${a} + ${b}`, `${b} − ${a}`, `${a * b} : ${a}`] },
+      { t: `${a * b} kjeks skal deles likt på ${a} barn. Hvor mange får hver?`, c: `${a * b} : ${a}`, w: [`${a * b} − ${a}`, `${a} · ${b}`, `${a * b} + ${a}`] },
+      { t: `Du har ${a * b} kr og bruker ${b} kr. Hvor mye har du igjen?`, c: `${a * b} − ${b}`, w: [`${a * b} + ${b}`, `${a * b} : ${b}`, `${b} · ${a}`] },
+      { t: `Ola har ${a * b} kort og får ${b} til. Hvor mange har han nå?`, c: `${a * b} + ${b}`, w: [`${a * b} − ${b}`, `${a * b} · ${b}`, `${a * b} : ${b}`] },
+    ];
+    const k = d === 1 ? pick([cases[2], cases[3]]) : d === 2 ? pick([cases[0], cases[2], cases[3]]) : pick(cases);
+    return { kind: "mc", small: true, text: "Hvilket regnestykke passer? " + k.t, ans: k.c, choices: mcFrom(k.c, k.w), hint: "Får du flere eller færre? Er det like store grupper? Like store grupper betyr gange eller dele." };
+  },
+  klokka(d) { return clockQ([[0, 15, 30, 45], [0, 5, 10, 15, 45, 50, 55], [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]][d - 1]); },
+  geometri(d) { return GEN[5].geometri(Math.min(d, 2)); },
+};
+GEN[6] = {
+  gange(d) {
+    let a, b;
+    if (d === 1) { a = ri(12, 99); b = ri(3, 9); }
+    else if (d === 2) { a = ri(102, 899); b = ri(3, 9); }
+    else { a = ri(12, 49); b = ri(11, 25); }
+    return { kind: "num", text: `${a} · ${b}`, ans: a * b, hint: b > 10 ? `Del opp: ${a} · ${b} = ${a} · 10 + ${a} · ${b - 10}` : `Del opp tallet i hundrere, tiere og enere, og gang hver del med ${b}.` };
+  },
+  dele(d) {
+    let b, q;
+    if (d === 1) { b = ri(3, 9); q = ri(12, 40); }
+    else if (d === 2) { b = ri(3, 9); q = ri(40, 150); }
+    else { b = ri(11, 25); q = ri(6, 40); }
+    return { kind: "num", text: `${b * q} : ${b}`, ans: q, hint: `Prøv deg fram med tiere først: ${b} · 10 = ${b * 10}.` };
+  },
+  desimal(d) {
+    if (d === 1) { const a = ri(101, 999) / 100, b = (10 * ri(1, 9) + ri(1, 9)) / 10;
+      return Math.random() < 0.5 ? { kind: "num", text: `${dec(a, 2)} + ${dec(b, 1)}`, ans: Math.round((a + b) * 100) / 100, hint: "Sett kommaene rett under hverandre. 1,5 er det samme som 1,50." }
+        : { kind: "num", text: `${dec(a + b, 2)} − ${dec(b, 1)}`, ans: a, hint: "Sett kommaene rett under hverandre. Fyll inn 0 der det mangler siffer." }; }
+    if (d === 2) { const a = ri(101, 9999) / 100, f = pick([10, 100, 1000]);
+      return Math.random() < 0.5 ? { kind: "num", text: `${dec(a, 2)} · ${f}`, ans: Math.round(a * f * 100) / 100, hint: `Flytt kommaet ${String(f).length - 1} plass(er) til høyre.` }
+        : (() => { const n = ri(12, 9999); return { kind: "num", text: `${n} : ${f}`, ans: n / f, hint: `Flytt kommaet ${String(f).length - 1} plass(er) til venstre.` }; })(); }
+    if (Math.random() < 0.5) { const a = ri(11, 99) / 10, b = ri(2, 9); return { kind: "num", text: `${dec(a, 1)} · ${b}`, ans: Math.round(a * b * 10) / 10, hint: `Regn ${Math.round(a * 10)} · ${b} og sett komma ett siffer fra høyre.` }; }
+    const base = ri(1, 9), vals = [base + ri(1, 9) / 10, base + ri(10, 99) / 100, base + ri(100, 999) / 1000, base + ri(1, 9) / 100];
+    const strs = vals.map((v) => String(Math.round(v * 1000) / 1000).replace(".", ","));
+    if (new Set(vals.map((v) => Math.round(v * 1000))).size < 4) return GEN[6].desimal(3);
+    const max = strs[vals.indexOf(Math.max(...vals))];
+    return { kind: "mc", small: true, text: "Hvilket tall er størst?", ans: max, choices: shuffle(strs), hint: "Sammenlign tidelene først, så hundredelene. Flere siffer betyr ikke større tall!" };
+  },
+  brok(d) {
+    if (d === 1) { const n = pick([5, 6, 7, 8, 9, 10]), a = ri(1, n - 2), b = ri(1, n - 1 - a);
+      const c = frac(a + b, n); return { kind: "mc", text: `${frac(a, n)} + ${frac(b, n)}`, ans: c, choices: fracMC(c, [frac(a + b, n + n), frac(a + b + 1, n), frac(a * b, n), frac(Math.max(1, a + b - 1), n)]), hint: "Når nevnerne er like, legger du bare sammen tellerne." }; }
+    if (d === 2) return GEN[5].brok(3);
+    const opts = shuffle([[1, 2], [2, 3], [3, 4], [2, 5], [3, 5], [5, 8], [3, 10], [7, 10], [5, 6]]).slice(0, 4);
+    const vals = opts.map(([a, b]) => a / b); const best = opts[vals.indexOf(Math.max(...vals))];
+    return { kind: "mc", small: true, text: "Hvilken brøk er størst?", ans: frac(...best), choices: opts.map((o) => frac(...o)), hint: "Gjør om til desimaltall eller prosent, eller tenk: hvor nær 1 er brøken?" };
+  },
+  prosent(d) {
+    const p = pick([[10, 50], [25, 20, 75], [30, 40, 5, 15, 60]][d - 1]), whole = pick(p % 10 === 5 && p !== 75 && p !== 25 ? [20, 40, 60, 80, 100, 200] : [20, 40, 60, 80, 120, 200, 300, 400]);
+    return { kind: "num", small: true, text: `Hva er ${p} % av ${whole}?`, ans: whole * p / 100, hint: p % 10 === 0 ? `Finn 10 % først (${whole / 10}), og gang med ${p / 10}.` : p === 25 ? "25 % er en firedel. Del på 4." : p === 75 ? "75 % er tre firedeler." : `Finn 10 % først (${whole / 10}), og halver for å få 5 %.` };
+  },
+  geometri(d) {
+    if (d === 1) return GEN[5].geometri(ri(1, 2));
+    if (d === 2) { const g = 2 * ri(2, 8), h = ri(2, 8);
+      return { kind: "num", small: true, text: "Hva er arealet av trekanten? (cm²)", figure: triSvg(g, h), ans: g * h / 2, hint: "Areal av trekant = grunnlinje · høyde : 2. Trekanten er halvparten av et rektangel." }; }
+    const dd = ri(2, 10);
+    return { kind: "num", small: true, text: `En sirkel har diameter ${dd} cm. Hvor lang er omkretsen? Bruk π ≈ 3,14 (cm)`, ans: Math.round(dd * 3.14 * 100) / 100, hint: "Omkrets av sirkel = π · diameter." };
+  },
+  likning(d) { return GEN[5].likning(d); },
+};
+GEN[7] = {
+  negative(d) {
+    if (d === 1) { const t = ri(-5, 8), ch = ri(2, 10), opp = Math.random() < 0.5, ans = opp ? t + ch : t - ch;
+      return { kind: "mc", small: true, text: `Temperaturen er ${neg(t)} °C. Den ${opp ? "stiger" : "synker"} ${ch} grader. Hva blir temperaturen?`, ans: neg(ans), choices: intMC(ans, [opp ? t - ch : t + ch, -ans]), hint: "Tenk på et termometer. Under null er tallene negative." }; }
+    if (d === 2) { const a = ri(-10, 10), b = ri(-10, -1), ans = a + b;
+      return { kind: "mc", text: `${neg(a)} + (${neg(b)})`, ans: neg(ans), choices: intMC(ans, [a - b, -a + b]), hint: "Å legge til et negativt tall er det samme som å trekke fra." }; }
+    const a = ri(-8, 8), b = ri(-9, -1), ans = a - b;
+    return { kind: "mc", text: `${neg(a)} − (${neg(b)})`, ans: neg(ans), choices: intMC(ans, [a + b, -ans]), hint: "Å trekke fra et negativt tall er det samme som å legge til." };
+  },
+  rekkefolge(d) {
+    for (;;) {
+      const a = ri(2, 12), b = ri(2, 9), c = ri(2, 9), e = ri(2, 6);
+      let text, ans;
+      if (d === 1) { text = `${a} + ${b} · ${c}`; ans = a + b * c; }
+      else if (d === 2) { if (Math.random() < 0.5) { text = `(${a} + ${b}) · ${c}`; ans = (a + b) * c; } else { text = `${a * c} : ${c} + ${b} · ${e}`; ans = a + b * e; } }
+      else { text = `${a * 4} − ${b * c} : ${c} + ${e} · 3`; ans = a * 4 - b + e * 3; }
+      if (ans >= 0) return { kind: "num", text, ans, hint: "Parenteser først, så gange og dele, til slutt pluss og minus." };
+    }
+  },
+  prosent(d) {
+    if (d === 1) return GEN[5].bdp(3);
+    if (d === 2) { const whole = pick([20, 40, 50, 60, 80, 200]), p = pick([10, 20, 25, 50, 75]); const del = whole * p / 100;
+      if (!Number.isInteger(del)) return GEN[7].prosent(2);
+      return { kind: "num", small: true, text: `Hvor mange prosent er ${del} av ${whole}?`, ans: p, hint: `Skriv som brøk: ${del}/${whole}. Gjør om til hundredeler.` }; }
+    const pris = 100 * ri(2, 12), p = pick([10, 20, 25, 30, 50]);
+    return { kind: "num", small: true, text: `En jakke koster ${pris} kr. Den er satt ned ${p} %. Hva koster den nå? (kr)`, ans: pris * (100 - p) / 100, hint: `Finn først hvor mye ${p} % av ${pris} er, og trekk det fra.` };
+  },
+  likning(d) {
+    const x = ri(2, 12);
+    if (d === 1) { const a = ri(2, 6), b = ri(1, 20); return { kind: "num", small: true, text: `${a}x + ${b} = ${a * x + b}. Hva er x?`, ans: x, hint: `Trekk fra ${b} på begge sider først. Del så på ${a}.` }; }
+    if (d === 2) { const a = ri(2, 8), b = ri(1, 15); return { kind: "num", small: true, text: `${a}x − ${b} = ${a * x - b}. Hva er x?`, ans: x, hint: `Legg til ${b} på begge sider først. Del så på ${a}.` }; }
+    const c = ri(1, 4), a = c + ri(1, 4), b = ri(1, 15), e = (a - c) * x + b;
+    return { kind: "num", small: true, text: `${a}x + ${b} = ${c === 1 ? "" : c}x + ${e}. Hva er x?`, ans: x, hint: `Samle x-ene på én side: trekk fra ${c === 1 ? "" : c}x på begge sider.` };
+  },
+  statistikk(d) {
+    if (d === 1) { const t = ri(1, 9), arr = shuffle([t, t, t, ri(1, 9), ri(1, 9), ri(1, 9)]);
+      const cnt = {}; arr.forEach((v) => (cnt[v] = (cnt[v] || 0) + 1)); const top = Math.max(...Object.values(cnt));
+      if (Object.values(cnt).filter((v) => v === top).length > 1) return GEN[7].statistikk(1);
+      return { kind: "num", small: true, text: `Hva er typetallet? ${arr.join(", ")}`, ans: Number(Object.keys(cnt).find((k) => cnt[k] === top)), hint: "Typetallet er det tallet som forekommer flest ganger." }; }
+    if (d === 2) { const arr = Array.from({ length: pick([5, 7]) }, () => ri(1, 30)); const s = arr.slice().sort((a, b) => a - b);
+      return { kind: "num", small: true, text: `Hva er medianen? ${arr.join(", ")}`, ans: s[(s.length - 1) / 2], hint: "Sorter tallene fra minst til størst. Medianen er tallet i midten." }; }
+    const n = pick([4, 5]), mean = ri(4, 20); const arr = Array.from({ length: n - 1 }, () => ri(Math.max(1, mean - 6), mean + 6));
+    const last = mean * n - arr.reduce((a, b) => a + b, 0); if (last < 1) return GEN[7].statistikk(3); arr.push(last);
+    return { kind: "num", small: true, text: `Hva er gjennomsnittet? ${shuffle(arr).join(", ")}`, ans: mean, hint: "Legg sammen alle tallene og del på hvor mange tall det er." };
+  },
+  brok(d) {
+    if (d === 1) { const [a, b, c, e] = pick([[1, 2, 1, 4], [1, 3, 1, 6], [1, 2, 3, 8], [2, 5, 1, 10], [1, 4, 3, 8]]); const n = e, t = a * (e / b) + c;
+      const corr = frac(t, n); return { kind: "mc", text: `${frac(a, b)} + ${frac(c, e)}`, ans: corr, choices: fracMC(corr, [frac(a + c, b + e), frac(a + c, e), frac(t + 1, n), frac(t, n * 2), frac(a * c, b * e)]), hint: `Gjør om til samme nevner: ${frac(a, b)} = ${frac(a * e / b, e)}.` }; }
+    if (d === 2) { const n = pick([3, 4, 5, 8]), t = ri(1, n - 1), k = n * ri(1, 5); return { kind: "num", text: `${frac(t, n)} · ${k}`, ans: t * k / n, hint: `Del ${k} på ${n}, og gang med ${t}.` }; }
+    const [a, b, c, e] = pick([[5, 6, 1, 3], [3, 4, 1, 2], [7, 10, 1, 5], [5, 8, 1, 4], [2, 3, 1, 6]]); const t = a * (Math.max(b, e) / b) - c * (Math.max(b, e) / e), n = Math.max(b, e);
+    const corr = frac(t, n); return { kind: "mc", text: `${frac(a, b)} − ${frac(c, e)}`, ans: corr, choices: fracMC(corr, [frac(a - c, b - e || 1), frac(a - c, n), frac(t + 1, n), frac(t, n + 1), frac(a + c, n)]), hint: "Gjør om til samme nevner først, og trekk så fra tellerne." };
+  },
+};
+
+/* =========================================================
+   Skjermer
+   ========================================================= */
+let cur = { screen: "home", pid: null, round: null, typed: "" };
+
+function render() {
+  const fn = { home: renderHome, menu: renderMenu, round: renderRound, result: renderResult, shop: renderShop, newprofile: renderNewProfile, td: renderTD, tdselect: renderTDSelect }[cur.screen];
+  $("app").innerHTML = fn();
+  $("app").classList.toggle("wide", cur.screen === "td");
+  if (cur.screen === "td") tdAfterRender();
+  window.scrollTo(0, 0);
+}
+function go(screen) { cur.screen = screen; closeModal(); render(); }
+
+/* ---------- Hjem ---------- */
+function renderHome() {
+  let h = `<h1>✨ Stjernebyggerne ✨</h1><p class="sub">Regn, samle stjernestøv og bygg din egen planet!</p><div class="card"><h2>Hvem spiller?</h2>`;
+  if (!S.profiles.length) h += `<p class="muted">Ingen spillere ennå. Lag den første!</p>`;
+  for (const p of S.profiles)
+    h += `<button class="profile-btn" onclick="choose('${p.id}')"><span class="av">${p.avatar}</span><span>${esc(p.name)}<small>${p.level}. klasse · ${diffOf(p).n} · ✨ ${p.dust}</small></span></button>`;
+  h += `<button class="primary big" onclick="go('newprofile')">+ Ny spiller</button></div>`;
+  return h;
+}
+function choose(id) { cur.pid = id; go("menu"); }
+
+/* ---------- Ny profil ---------- */
+let newAvatar = AVATARS[0];
+function renderNewProfile() {
+  return `<h1>Ny spiller</h1><div class="card">
+    <label for="np-name">Navn</label><input id="np-name" maxlength="20" autocomplete="off">
+    <label>Klasse</label>
+    <div class="row" id="lvs">${GRADES.map((g) => `<button style="flex:0 0 auto;min-width:64px" onclick="pickLevel(${g}, this)" ${g === newLevel ? 'class="primary"' : ""}>${g}.</button>`).join("")}</div>
+    <label>Vanskelighetsgrad</label>
+    <div class="row" id="dfs">${Object.entries(DIFFS).map(([k, d]) => `<button onclick="pickDiff('${k}', this)" ${k === newDiff ? 'class="primary"' : ""}>${d.n}</button>`).join("")}</div>
+    <label>Velg figur</label>
+    <div class="row" id="avs">${AVATARS.map((a) => `<button style="font-size:1.8rem;flex:0 0 auto" onclick="pickAv('${a}', this)" ${a === newAvatar ? 'class="primary"' : ""}>${a}</button>`).join("")}</div>
+    <div class="err" id="np-err"></div>
+    <div class="row" style="margin-top:12px"><button onclick="go('home')">Tilbake</button><button class="primary" onclick="createProfile()">Lag spiller</button></div>
+  </div>`;
+}
+let newLevel = 3;
+let newDiff = "normal";
+function pickLevel(l, el) { newLevel = l; document.querySelectorAll("#lvs button").forEach((b) => (b.className = "")); if (el) el.className = "primary"; }
+function pickDiff(k, el) { newDiff = k; document.querySelectorAll("#dfs button").forEach((b) => (b.className = "")); if (el) el.className = "primary"; }
+function pickAv(a, el) { newAvatar = a; document.querySelectorAll("#avs button").forEach((b) => (b.className = "")); el.className = "primary"; }
+function createProfile() {
+  const name = $("np-name").value.trim();
+  if (!name) { $("np-err").textContent = "Skriv et navn først."; return; }
+  const p = { id: "p" + Date.now(), name, avatar: newAvatar, level: newLevel, diff: newDiff, dust: 0, best: 0, rounds: 0,
+    today: { date: today(), earned: 0 }, skills: {}, planet: [], history: [] };
+  S.profiles.push(p); save(); newLevel = 3; newDiff = "normal"; cur.pid = p.id; go("menu");
+}
+
+/* ---------- Planet ---------- */
+function planetSvg(p, size) {
+  const c = 150, R = 128;
+  let s = `<svg width="${size}" height="${size}" viewBox="0 0 300 300">
+    <defs><radialGradient id="pg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#8be0a4"/><stop offset=".6" stop-color="#3aa56b"/><stop offset="1" stop-color="#1f5f4a"/></radialGradient></defs>
+    <circle cx="${c}" cy="${c}" r="${R + 10}" fill="rgba(140,200,255,.18)"/>
+    <circle cx="${c}" cy="${c}" r="${R}" fill="url(#pg)"/>
+    <ellipse cx="110" cy="95" rx="30" ry="14" fill="rgba(255,255,255,.18)"/>`;
+  if (!p.planet.length) s += `<text x="${c}" y="${c + 6}" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">Kjøp ting i butikken!</text>`;
+  p.planet.forEach((e, i) => {
+    const a = i * 137.5 * Math.PI / 180, r = 22 + 92 * Math.sqrt((i + 0.5) / MAX_PLANET);
+    s += `<text x="${c + r * Math.cos(a)}" y="${c + r * Math.sin(a) + 10}" text-anchor="middle" font-size="28">${e}</text>`;
+  });
+  return s + "</svg>";
+}
+
+/* ---------- Meny ---------- */
+function renderMenu() {
+  const p = profile();
+  const mastered = SKILLS[p.level].filter((s) => skillState(p, s.k).mastered).length;
+  let h = `<div class="topbar"><button class="ghost" onclick="go('home')">← Bytt spiller</button><span class="pill">${p.avatar} ${esc(p.name)} · ${p.level}. klasse · ${diffOf(p).n}</span></div>
+  <div class="card center"><div class="planet-wrap">${planetSvg(p, 260)}</div>
+    <div class="stats" style="margin-top:10px">
+      <div class="stat"><b>✨ ${p.dust}</b><span>stjernestøv</span></div>
+      <div class="stat"><b>🏅 ${mastered}/${SKILLS[p.level].length}</b><span>mestret</span></div>
+    </div>
+  </div>
+  <div class="card">${true ? `<p class="muted" style="margin:0 0 8px">Vanskelighetsgrad:</p>
+    <div class="row" style="margin-bottom:12px">${Object.entries(DIFFS).map(([k, d]) => `<button onclick="menuDiff('${k}')" ${(p.diff || "normal") === k ? 'class="primary"' : ""}>${d.n}</button>`).join("")}</div>` : ""}
+    <div class="grid2"><button class="primary big" onclick="startRound('blandet')">🚀 Vanlig runde</button><button class="primary big" onclick="go('tdselect')">🏰 Tårnforsvar</button></div>
+    <p class="muted" style="margin:14px 0 8px">…eller øv på én ting:</p><div class="skillpick">`;
+  for (const s of SKILLS[p.level]) {
+    const st = skillState(p, s.k);
+    h += `<button onclick="startRound('${s.k}')">${st.mastered ? "🏅 " : ""}${s.n}<span class="lvl">Nivå ${"⭐".repeat(st.d)}</span></button>`;
+  }
+  h += `</div></div><button class="big" onclick="go('shop')">🛍️ Butikk</button>` + renderSettings(p);
+  return h;
+}
+
+function menuDiff(k) { const p = profile(); p.diff = k; save(); render(); }
+
+/* ---------- Runde ---------- */
+function chooseSkill(p, mode) {
+  if (mode !== "blandet") return mode;
+  // Vekt ferdigheter som ikke er mestret høyere
+  const list = SKILLS[p.level].flatMap((s) => (skillState(p, s.k).mastered ? [s.k] : [s.k, s.k, s.k]));
+  return pick(list);
+}
+function startRound(mode) {
+  cur.round = { mode, n: 0, score: 0, firstTry: 0, dust: 0, mastered: [], streak: 0, bestStreak: 0 };
+  nextQuestion();
+  go("round");
+}
+function nextQuestion() {
+  const p = profile(), r = cur.round;
+  r.n++;
+  r.boss = r.n === QUESTIONS_PER_ROUND + 1;
+  r.skill = chooseSkill(p, r.mode);
+  const st = skillState(p, r.skill);
+  r.q = r.boss ? (diffOf(p).choices ? toChoices : (x) => x)(GEN[p.level][r.skill](diffOf(p).range[1])) : makeQ(p, r.skill, st.d);
+  r.tries = 0; r.locked = false; r.feedback = ""; r.fbClass = ""; r.showHint = false;
+  cur.typed = "";
+}
+function renderRound() {
+  const p = profile(), r = cur.round, q = r.q;
+  const total = QUESTIONS_PER_ROUND + 1;
+  let h = `<div class="topbar"><button class="ghost" onclick="go('menu')">✕ Avslutt</button><span class="pill">✨ +${r.dust}</span><span class="pill">${r.boss ? "🐉 Boss" : `Oppgave ${r.n} av ${QUESTIONS_PER_ROUND}`}</span></div>
+  <div class="progress"><div style="width:${((r.n - 1) / total) * 100}%"></div></div>
+  <div class="card ${r.boss ? "boss" : ""}" id="qcard">`;
+  if (r.boss) h += `<div class="boss-title">🐉 BOSS-OPPGAVE! Klarer du denne, får du 30 stjernestøv!</div>`;
+  if (q.figure) h += `<div class="figure">${q.figure}</div>`;
+  h += `<div class="question ${q.small ? "small" : ""}">${esc(q.text)}${q.kind === "num" && !q.small && !q.noEq ? " =" : ""}</div>`;
+  if (r.showHint) h += `<div class="hint">💡 ${esc(q.hint)}${hintFig(q)}</div>`;
+  h += `<div class="feedback ${r.fbClass}" id="fb">${r.feedback}</div>`;
+  if (q.kind === "num") {
+    h += `<div class="answer-box" id="ans">${esc(cur.typed) || "&nbsp;"}</div><div class="keypad">`;
+    for (const k of ["7", "8", "9", "4", "5", "6", "1", "2", "3", ",", "0", "⌫"])
+      h += `<button onclick="key('${k}')" ${r.locked ? "disabled" : ""}>${k}</button>`;
+    h += `<button class="ok" onclick="submitNum()" ${r.locked ? "disabled" : ""}>OK</button></div>`;
+  } else {
+    h += `<div class="choices" ${q.choices.length === 3 ? 'style="grid-template-columns:1fr 1fr 1fr"' : ""}>${q.choices.map((c, i) => `<button id="ch${i}" onclick="submitMc(${i})" ${r.locked ? "disabled" : ""}>${esc(c)}</button>`).join("")}</div>`;
+  }
+  if (r.locked) h += `<button class="primary big" style="margin-top:12px" onclick="advance()">Neste →</button>`;
+  return h + "</div>";
+}
+function key(k) {
+  const r = cur.round; if (!r || r.locked) return;
+  if (k === "⌫") cur.typed = cur.typed.slice(0, -1);
+  else if (k === ",") { if (!cur.typed.includes(",")) cur.typed += cur.typed ? "," : "0,"; }
+  else if (cur.typed.length < 8) cur.typed += k;
+  $("ans").innerHTML = esc(cur.typed) || "&nbsp;";
+}
+function submitNum() {
+  if (!cur.typed) return;
+  const v = parseFloat(cur.typed.replace(",", "."));
+  answer(Math.abs(v - cur.round.q.ans) < 1e-9);
+}
+function submitMc(i) { answer(cur.round.q.choices[i] === cur.round.q.ans); }
+
+function answer(ok) {
+  const p = profile(), r = cur.round, st = skillState(p, r.skill);
+  if (r.locked) return;
+  if (ok) {
+    let gain = r.boss ? 30 : r.tries === 0 ? 10 : 5;
+    r.dust += gain; p.dust += gain; r.score++;
+    r.streak++; r.bestStreak = Math.max(r.bestStreak, r.streak);
+    if (r.tries === 0) {
+      r.firstTry++;
+      if (!r.boss && !r.q.lower) { const m = updSkill(p, r.skill, true, false); if (m) r.mastered.push(m); }
+    }
+    const praise = pick(["Riktig! 🎉", "Supert! ⭐", "Kjempebra! 🚀", "Du er rå! 💪", "Helt riktig! ✨"]);
+    r.feedback = `${praise} +${gain} ✨`; r.fbClass = "good"; r.locked = true;
+    save(); render(); $("fb").classList.add("pop");
+    return;
+  }
+  r.streak = 0;
+  if (r.tries === 0) {
+    r.tries = 1; r.showHint = true;
+    if (!r.boss && !r.q.lower) updSkill(p, r.skill, false, true);
+    r.feedback = "Nesten! Se på hintet og prøv en gang til."; r.fbClass = "bad"; cur.typed = "";
+    save(); render(); $("qcard").classList.add("shake");
+    return;
+  }
+  r.feedback = `Svaret er ${esc(typeof r.q.ans === "number" ? num(r.q.ans) : r.q.ans)}. Det klarer du neste gang!`;
+  r.fbClass = "bad"; r.locked = true;
+  save(); render();
+}
+function advance() {
+  if (cur.round.n >= QUESTIONS_PER_ROUND + 1) return finishRound();
+  nextQuestion(); render();
+}
+function finishRound() {
+  const p = profile(), r = cur.round;
+  const reasons = [];
+  if (p.rounds > 0 && r.score > p.best) { r.dust += 20; p.dust += 20; reasons.push("+20 ✨ for ny rekord"); }
+  for (const m of r.mastered) { r.dust += 50; p.dust += 50; reasons.push(`+50 ✨ for å mestre ${m}`); }
+  p.best = Math.max(p.best, r.score); p.rounds++;
+  p.history.unshift({ t: nowStr(), type: "runde", text: `${r.score}/${QUESTIONS_PER_ROUND + 1} riktige, +${r.dust} ✨` });
+  p.history = p.history.slice(0, 60);
+  r.result = { reasons };
+  save(); go("result");
+}
+function renderResult() {
+  const p = profile(), r = cur.round, res = r.result;
+  const stars = r.score >= 10 ? "⭐⭐⭐" : r.score >= 7 ? "⭐⭐" : "⭐";
+  let h = `<h1 class="pop">${stars}</h1><div class="card center"><h2>Runden er ferdig!</h2>
+    <p style="font-size:1.3rem">Du fikk <b>${r.score} av ${QUESTIONS_PER_ROUND + 1}</b> riktige${r.bestStreak >= 5 ? ` og hadde ${r.bestStreak} riktige på rad` : ""}.</p>
+    <div class="stats"><div class="stat"><b>✨ +${r.dust}</b><span>stjernestøv</span></div></div>`;
+  if (r.mastered.length) h += `<p style="font-size:1.2rem">🏅 Du har mestret: <b>${r.mastered.map(esc).join(", ")}</b>!</p>`;
+  if (res.reasons.length) h += `<p class="muted">${res.reasons.join(" · ")}</p>`;
+  h += `</div><div class="grid2"><button class="primary big" onclick="startRound('${r.mode}')">Ny runde</button><button class="big" onclick="go('shop')">🛍️ Butikk</button></div>
+    <div class="center" style="margin-top:10px"><button class="ghost" onclick="go('menu')">Til planeten</button></div>`;
+  return h;
+}
+
+/* ---------- Butikk ---------- */
+function renderShop() {
+  const p = profile(), full = p.planet.length >= MAX_PLANET;
+  let h = `<div class="topbar"><button class="ghost" onclick="go('menu')">← Tilbake</button><span class="pill">✨ ${p.dust} stjernestøv</span></div>
+    <div class="card center"><div class="planet-wrap">${planetSvg(p, 200)}</div>${full ? '<p class="muted">Planeten er full! Snart kommer flere planeter. 🪐</p>' : ""}</div>
+    <div class="card"><h2>Butikk</h2><div class="shop">`;
+  SHOP.forEach((it, i) => {
+    h += `<button onclick="buy(${i})" ${p.dust < it.c || full ? "disabled" : ""}><span class="em">${it.e}</span>${it.n}<small>✨ ${it.c}</small></button>`;
+  });
+  return h + "</div></div>";
+}
+function buy(i) {
+  const p = profile(), it = SHOP[i];
+  if (p.dust < it.c || p.planet.length >= MAX_PLANET) return;
+  p.dust -= it.c; p.planet.push(it.e); save(); render();
+}
+
+/* ---------- Modal ---------- */
+function openModal(html) { $("modal").innerHTML = `<div class="modal-bg"><div class="card pop">${html}</div></div>`; }
+function closeModal() { $("modal").innerHTML = ""; }
+
+/* ---------- Spillerinnstillinger ---------- */
+let delArm = null;
+function renderSettings(p) {
+  return `<details class="card settings"><summary>⚙️ Innstillinger for ${esc(p.name)}</summary>
+    <label>Klasse</label>
+    <select onchange="setLevel('${p.id}', this.value)">${GRADES.map((g) => `<option value="${g}" ${p.level === g ? "selected" : ""}>${g}. klasse</option>`).join("")}</select>
+    <p class="muted" style="margin:12px 0 4px">${SKILLS[p.level].map((s) => { const st = skillState(p, s.k); return `<span class="tag ${st.mastered ? "done" : ""}">${st.mastered ? "🏅" : "⭐".repeat(st.d)} ${s.n}</span>`; }).join("")}</p>
+    <p class="muted" style="margin:8px 0">Runder spilt: ${p.rounds} · Rekord: ${p.best || 0} riktige</p>
+    <button class="danger" onclick="delProfile('${p.id}')">${delArm === p.id ? "Trykk igjen for å slette spilleren" : "🗑️ Slett spiller"}</button>
+  </details>`;
+}
+function setDiff(id, v) { const p = S.profiles.find((x) => x.id === id); p.diff = v; save(); render(); }
+function setLevel(id, v) { const p = S.profiles.find((x) => x.id === id); p.level = Number(v); save(); render(); const d = document.querySelector(".settings"); if (d) d.open = true; }
+function delProfile(id) {
+  if (delArm !== id) { delArm = id; render(); return; }
+  S.profiles = S.profiles.filter((x) => x.id !== id); delArm = null; save(); go("home");
+}
+
+/* =========================================================
+   Tårnforsvar: riktige svar gir energi, energi bygger tårn
+   ========================================================= */
+const TD_W = 800, TD_H = 480;
+let TD_PATH = [[-30, 90], [200, 90], [200, 250], [80, 250], [80, 400], [420, 400], [420, 160], [610, 160], [610, 330], [740, 330]];
+let TD_SPOTS = [[120, 170], [290, 120], [290, 260], [160, 330], [300, 460 - 130], [500, 90], [510, 260], [340, 190], [690, 240], [520, 400], [700, 420], [140, 40]];
+const TOWERS = {
+  laser:  { e: "⚡", n: "Laser",  c: 25, dmg: 9,  rate: 0.45, range: 115, col: "#ffd166", info: "Rask og billig" },
+  frost:  { e: "❄️", n: "Frost",  c: 30, dmg: 4,  rate: 0.8,  range: 105, col: "#8ecae6", info: "Gjør monstrene trege" },
+  rakett: { e: "🚀", n: "Rakett", c: 50, dmg: 28, rate: 1.6,  range: 150, col: "#ef476f", info: "Treffer flere på en gang" },
+};
+const TD_WAVES = 6;
+let T = null;
+
+function pathInfo() {
+  const seg = []; let total = 0;
+  for (let i = 0; i < TD_PATH.length - 1; i++) {
+    const [x1, y1] = TD_PATH[i], [x2, y2] = TD_PATH[i + 1], len = Math.hypot(x2 - x1, y2 - y1);
+    seg.push({ x1, y1, x2, y2, len, start: total }); total += len;
+  }
+  return { seg, total };
+}
+let TD_PI = pathInfo(), TD_DECO = [];
+const BOARDS = [
+  { id: "eng", n: "Stjerneenga", e: "🌌", hp: 1, bg: "#14303f", p1: "#6b4f9e", p2: "#8a6cc4", deco: ["✨", "🌟"], path: TD_PATH, spots: TD_SPOTS, info: "Den første planeten. Fin å starte på." },
+  { id: "orken", n: "Sanddynene", e: "🏜️", hp: 1.15, bg: "#4a3418", p1: "#b98a3e", p2: "#e0c068", deco: ["🌵", "🦂", "🪨"], info: "En lang sikk-sakk-sti gjennom ørkenen.",
+    path: [[-30, 410], [150, 410], [150, 80], [330, 80], [330, 410], [510, 410], [510, 80], [690, 80], [690, 270], [750, 270]] },
+  { id: "is", n: "Isriket", e: "❄️", hp: 1.2, bg: "#0e2a47", p1: "#6fa8d6", p2: "#d6efff", deco: ["❄️", "⛄", "🐧"], info: "Monstrene sklir i spiral mot midten.",
+    path: [[-30, 250], [110, 250], [110, 420], [690, 420], [690, 80], [250, 80], [250, 300], [530, 300], [530, 200], [600, 200]] },
+  { id: "vulkan", n: "Vulkanøya", e: "🌋", hp: 1.2, bg: "#2a0d0d", p1: "#7a2e1a", p2: "#c2552a", deco: ["🔥", "🌋", "🪨"], info: "Kort sti og sterke monstre. Bare for de modigste!",
+    path: [[-30, 100], [180, 100], [180, 400], [400, 400], [400, 100], [600, 100], [600, 380], [750, 380]] },
+];
+function distToPath(x, y) {
+  let m = 1e9;
+  for (const s of TD_PI.seg) { const dx = s.x2 - s.x1, dy = s.y2 - s.y1, t = Math.max(0, Math.min(1, ((x - s.x1) * dx + (y - s.y1) * dy) / (s.len * s.len))); m = Math.min(m, Math.hypot(s.x1 + dx * t - x, s.y1 + dy * t - y)); }
+  return m;
+}
+function setBoard(i) {
+  const b = BOARDS[i];
+  TD_PATH = b.path; TD_PI = pathInfo();
+  const end = TD_PATH[TD_PATH.length - 1];
+  if (!b.spots) {
+    // Finn plasser for tårn nær stien, men ikke på den
+    const c = [];
+    for (let y = 70; y <= 450; y += 20) for (let x = 40; x <= 760; x += 20) { const d = distToPath(x, y); if (d >= 52 && d <= 75 && Math.hypot(x - end[0], y - end[1]) > 70) c.push([x, y, d]); }
+    const spots = [];
+    for (const [x, y] of c.sort((a, b2) => ((a[0] * 7 + a[1] * 13) % 29) - ((b2[0] * 7 + b2[1] * 13) % 29)))
+      if (spots.length < 12 && spots.every(([sx, sy]) => Math.hypot(sx - x, sy - y) >= 95)) spots.push([x, y]);
+    b.spots = spots;
+  }
+  TD_SPOTS = b.spots;
+  TD_DECO = [];
+  for (let k = 0; k < 400 && TD_DECO.length < 14; k++) {
+    const x = (k * 137) % 760 + 20, y = (k * 89) % 400 + 55;
+    if (distToPath(x, y) > 40 && TD_SPOTS.every(([sx, sy]) => Math.hypot(sx - x, sy - y) > 45) && Math.hypot(x - end[0], y - end[1]) > 60 && TD_DECO.every((d) => Math.hypot(d[0] - x, d[1] - y) > 70))
+      TD_DECO.push([x, y, b.deco[k % b.deco.length]]);
+  }
+}
+function boardOpen(p, i) { return i === 0 || !!(p.tdWon && p.tdWon[BOARDS[i - 1].id]); }
+function renderTDSelect() {
+  const p = profile();
+  return `<div class="topbar"><button class="ghost" onclick="go('menu')">← Tilbake</button><span class="pill">🏰 Velg brett</span></div>
+    <div class="boards">${BOARDS.map((b, i) => { const open = boardOpen(p, i), won = p.tdWon && p.tdWon[b.id];
+      return `<button class="card board" style="background:${open ? b.bg : "#555"};color:#fff" onclick="${open ? `startTD(${i})` : ""}" ${open ? "" : "disabled"}>
+        <span style="font-size:2.6rem">${open ? b.e : "🔒"}</span><b style="font-size:1.25rem">${b.n} ${won ? "🏆" : ""}</b>
+        <small>${open ? b.info : `Vinn «${BOARDS[i - 1].n}» for å låse opp`}</small><small>${"💀".repeat(i + 1)}</small></button>`; }).join("")}</div>`;
+}
+function posAt(dist) {
+  for (const s of TD_PI.seg) if (dist <= s.start + s.len) { const t = (dist - s.start) / s.len; return [s.x1 + (s.x2 - s.x1) * t, s.y1 + (s.y2 - s.y1) * t]; }
+  const l = TD_PATH[TD_PATH.length - 1]; return [l[0], l[1]];
+}
+
+function updSkill(p, key, firstTryRight, firstWrong) {
+  const st = skillState(p, key);
+  if (firstTryRight) {
+    st.right++; st.up++; st.down = 0;
+    let mastered = null;
+    const [lo, hi] = diffOf(p).range;
+    if (st.d === hi) { st.d3++; if (st.d3 >= 10 && !st.mastered) { st.mastered = true; mastered = SKILLS[p.level].find((s) => s.k === key).n; } }
+    if (st.up >= 3 && st.d < hi) { st.d++; st.up = 0; }
+    return mastered;
+  }
+  if (firstWrong) { const lo = diffOf(p).range[0]; st.wrong++; st.down++; st.up = 0; if (st.down >= 2 && st.d > lo) { st.d--; st.down = 0; } }
+  return null;
+}
+
+function startTD(board) {
+  const p = profile();
+  board = board === undefined ? (T && T.board) || 0 : board;
+  setBoard(board);
+  T = { energy: diffOf(p).energy || 40, lives: 10, wave: 0, enemies: [], towers: [], fx: [], spawnQ: [], spawnT: 0, countdown: 15, waveActive: false,
+    correct: 0, dust: 0, mastered: [], paused: false, over: false, last: 0, speedMul: diffOf(p).speed * (p.level <= 3 ? 0.85 : 1), typed: "", q: null, tries: 0, fb: "", fbClass: "", showHint: false, board };
+  tdNewQ();
+  cur.screen = "td"; closeModal(); render();
+  requestAnimationFrame(tdLoop);
+}
+function tdNewQ() {
+  const p = profile();
+  T.skill = chooseSkill(p, "blandet");
+  T.q = makeQ(p, T.skill, skillState(p, T.skill).d);
+  T.tries = 0; T.typed = ""; T.showHint = false;
+}
+function makeWave(w) {
+  const list = [], n = 6 + 2 * w, bm = BOARDS[T.board].hp, hpM = (1 + 0.75 * (w - 1)) * bm;
+  for (let i = 0; i < n; i++) {
+    let type = "👾", hp = 40, sp = 60, r = 15;
+    if (w >= 2 && i % 4 === 3) { type = "🦠"; hp = 24; sp = 95; r = 12; }
+    if (w >= 3 && i % 5 === 4) { type = "🐙"; hp = 120; sp = 40; r = 19; }
+    list.push({ type, hp: hp * hpM, max: hp * hpM, sp, r });
+  }
+  if (w === TD_WAVES) list.push({ type: "🐲", hp: 2200 * bm, max: 2200 * bm, sp: 32, r: 26, boss: true });
+  return list;
+}
+function startWave() {
+  if (T.waveActive || T.wave >= TD_WAVES) return;
+  T.wave++; T.waveActive = true; T.spawnQ = makeWave(T.wave); T.spawnT = 0;
+  tdPanel();
+}
+
+function tdLoop(ts) {
+  if (!T || cur.screen !== "td") return;
+  const dt = T.last ? Math.min(0.05, (ts - T.last) / 1000) : 0; T.last = ts;
+  if (!T.paused && !T.over) tdUpdate(dt);
+  tdDraw();
+  requestAnimationFrame(tdLoop);
+}
+function tdUpdate(dt) {
+  if (!T.waveActive && T.wave < TD_WAVES) {
+    T.countdown -= dt;
+    if (T.countdown <= 0) startWave();
+    const el = $("td-cd"); if (el) el.textContent = Math.ceil(Math.max(0, T.countdown));
+  }
+  if (T.spawnQ.length) {
+    T.spawnT -= dt;
+    if (T.spawnT <= 0) { const e = T.spawnQ.shift(); e.dist = 0; e.slow = 0; T.enemies.push(e); T.spawnT = 1.3; }
+  }
+  for (const e of T.enemies) {
+    const sp = e.sp * T.speedMul * (e.slow > 0 ? 0.5 : 1);
+    e.slow -= dt; e.dist += sp * dt;
+    if (e.dist >= TD_PI.total) { e.dead = true; T.lives -= e.boss ? 5 : 1; T.fx.push({ k: "hit", t: 0.4 }); }
+  }
+  for (const t of T.towers) {
+    const def = TOWERS[t.type]; t.cd -= dt; if (t.cd > 0) continue;
+    const range = def.range + 15 * (t.lvl - 1), dmg = def.dmg * Math.pow(1.6, t.lvl - 1);
+    let target = null;
+    for (const e of T.enemies) { if (e.dead) continue; const [x, y] = posAt(e.dist); if (Math.hypot(x - t.x, y - t.y) <= range && (!target || e.dist > target.dist)) target = e; }
+    if (!target) continue;
+    t.cd = def.rate;
+    const [tx, ty] = posAt(target.dist);
+    if (t.type === "rakett") {
+      for (const e of T.enemies) { const [x, y] = posAt(e.dist); if (!e.dead && Math.hypot(x - tx, y - ty) < 55) e.hp -= dmg; }
+      T.fx.push({ k: "boom", x: tx, y: ty, t: 0.35 });
+    } else {
+      target.hp -= dmg; if (t.type === "frost") target.slow = 1.5;
+    }
+    T.fx.push({ k: "beam", x1: t.x, y1: t.y, x2: tx, y2: ty, col: def.col, t: 0.12 });
+  }
+  let killed = 0;
+  for (const e of T.enemies) if (!e.dead && e.hp <= 0) { e.dead = true; killed++; T.fx.push({ k: "pop", x: posAt(e.dist)[0], y: posAt(e.dist)[1], t: 0.4 }); }
+  if (killed) { T.energy += 2 * killed; tdEnergy(); }
+  T.enemies = T.enemies.filter((e) => !e.dead);
+  for (const f of T.fx) f.t -= dt;
+  T.fx = T.fx.filter((f) => f.t > 0);
+  if (T.lives <= 0) return tdEnd(false);
+  if (T.waveActive && !T.spawnQ.length && !T.enemies.length) {
+    T.waveActive = false; T.dust += 10; profile().dust += 10; save();
+    if (T.wave >= TD_WAVES) return tdEnd(true);
+    T.countdown = 20; tdPanel();
+  }
+}
+function tdDraw() {
+  const cv = $("td"); if (!cv) return;
+  const g = cv.getContext("2d");
+  g.clearRect(0, 0, TD_W, TD_H);
+  // bakgrunn
+  const B = BOARDS[T.board];
+  g.fillStyle = B.bg; g.fillRect(0, 0, TD_W, TD_H);
+  g.fillStyle = "rgba(255,255,255,.5)";
+  for (let i = 0; i < 40; i++) g.fillRect((i * 97) % TD_W, (i * 53) % TD_H, 2, 2);
+  g.font = "26px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.globalAlpha = 0.85;
+  for (const [x, y, e] of TD_DECO) g.fillText(e, x, y);
+  g.globalAlpha = 1;
+  // sti
+  g.lineCap = "round"; g.lineJoin = "round";
+  g.strokeStyle = B.p1; g.lineWidth = 46; g.beginPath(); TD_PATH.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+  g.strokeStyle = B.p2; g.lineWidth = 34; g.stroke();
+  // planeten (basen)
+  const [bx, by] = TD_PATH[TD_PATH.length - 1];
+  g.font = "64px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🪐", bx + 10, by);
+  // plasser
+  for (const [x, y] of TD_SPOTS) {
+    if (T.towers.some((t) => t.x === x && t.y === y)) continue;
+    g.strokeStyle = "rgba(255,255,255,.55)"; g.setLineDash([5, 5]); g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, 24, 0, 7); g.stroke(); g.setLineDash([]);
+    g.fillStyle = "rgba(255,255,255,.55)"; g.font = "bold 22px sans-serif"; g.fillText("+", x, y + 1);
+  }
+  // tårn
+  for (const t of T.towers) {
+    const def = TOWERS[t.type];
+    g.fillStyle = def.col; g.beginPath(); g.arc(t.x, t.y, 24, 0, 7); g.fill();
+    g.fillStyle = "#231a4a"; g.beginPath(); g.arc(t.x, t.y, 19, 0, 7); g.fill();
+    g.font = "24px serif"; g.fillText(def.e, t.x, t.y + 1);
+    g.fillStyle = "#ffd166"; g.font = "bold 13px sans-serif"; g.fillText("★".repeat(t.lvl), t.x, t.y + 34);
+  }
+  // effekter
+  for (const f of T.fx) {
+    if (f.k === "beam") { g.strokeStyle = f.col; g.lineWidth = 4; g.beginPath(); g.moveTo(f.x1, f.y1); g.lineTo(f.x2, f.y2); g.stroke(); }
+    if (f.k === "boom") { g.fillStyle = `rgba(255,140,60,${f.t * 2})`; g.beginPath(); g.arc(f.x, f.y, 55 * (1 - f.t), 0, 7); g.fill(); }
+    if (f.k === "pop") { g.font = "22px serif"; g.globalAlpha = f.t / 0.4; g.fillText("✨", f.x, f.y - (0.4 - f.t) * 60); g.globalAlpha = 1; }
+    if (f.k === "hit") { g.fillStyle = `rgba(231,111,81,${f.t})`; g.fillRect(0, 0, TD_W, TD_H); }
+  }
+  // monstre
+  for (const e of T.enemies) {
+    const [x, y] = posAt(e.dist);
+    g.font = `${e.r * 2}px serif`; g.fillText(e.type, x, y);
+    if (e.slow > 0) { g.strokeStyle = "#8ecae6"; g.lineWidth = 3; g.beginPath(); g.arc(x, y, e.r + 4, 0, 7); g.stroke(); }
+    g.fillStyle = "#300"; g.fillRect(x - 18, y - e.r - 10, 36, 5);
+    g.fillStyle = "#4ade80"; g.fillRect(x - 18, y - e.r - 10, 36 * Math.max(0, e.hp / e.max), 5);
+  }
+  // HUD
+  g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(0, 0, TD_W, 30);
+  g.fillStyle = "#fff"; g.font = "bold 18px sans-serif"; g.textAlign = "left";
+  g.fillText(`❤️ ${Math.max(0, T.lives)}    ⚡ ${T.energy}    Bølge ${T.wave}/${TD_WAVES}`, 10, 16);
+  g.textAlign = "center";
+  if (T.paused && !T.over) { g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, 0, TD_W, TD_H); }
+}
+
+function renderTD() {
+  return `<div class="topbar"><button class="ghost" onclick="tdQuit()">✕ Avslutt</button><span class="pill">🏰 Tårnforsvar</span><span class="pill" id="td-en">⚡ ${T.energy}</span></div>
+  <div class="td-layout">
+    <div><canvas id="td" width="${TD_W}" height="${TD_H}" onclick="tdClick(event)"></canvas>
+      <div id="td-wave" class="td-wave"></div></div>
+    <div class="card" id="td-panel"></div>
+  </div>`;
+}
+function tdAfterRender() { tdPanel(); tdWaveBar(); }
+function tdWaveBar() {
+  const el = $("td-wave"); if (!el) return;
+  if (T.waveActive) el.innerHTML = `Bølge ${T.wave} pågår! Svar riktig for å få energi ⚡, og trykk på <b>+</b> for å bygge tårn.`;
+  else el.innerHTML = `Neste bølge om <b id="td-cd">${Math.ceil(T.countdown)}</b> s <button class="primary" onclick="startWave()">Start nå</button>`;
+}
+function tdEnergy() { const el = $("td-en"); if (el) el.textContent = "⚡ " + T.energy; }
+function tdPanel() {
+  tdWaveBar(); tdEnergy();
+  const el = $("td-panel"); if (!el) return;
+  const q = T.q;
+  let h = "";
+  if (q.figure) h += `<div class="figure">${q.figure}</div>`;
+  h += `<div class="question small">${esc(q.text)}${q.kind === "num" && !q.small && !q.noEq ? " =" : ""}</div>`;
+  if (T.showHint) h += `<div class="hint">💡 ${esc(q.hint)}${hintFig(q)}</div>`;
+  h += `<div class="feedback ${T.fbClass}" id="td-fb">${T.fb}</div>`;
+  if (q.kind === "num") {
+    h += `<div class="answer-box" id="td-ans">${esc(T.typed) || "&nbsp;"}</div><div class="keypad">`;
+    for (const k of ["7", "8", "9", "4", "5", "6", "1", "2", "3", ",", "0", "⌫"]) h += `<button onclick="tdKey('${k}')">${k}</button>`;
+    h += `<button class="ok" onclick="tdSubmitNum()">OK</button></div>`;
+  } else {
+    h += `<div class="choices" ${q.choices.length === 3 ? 'style="grid-template-columns:1fr 1fr 1fr"' : ""}>${q.choices.map((c, i) => `<button onclick="tdSubmitMc(${i})">${esc(c)}</button>`).join("")}</div>`;
+  }
+  el.innerHTML = h;
+}
+function tdKey(k) {
+  if (k === "⌫") T.typed = T.typed.slice(0, -1);
+  else if (k === ",") { if (!T.typed.includes(",")) T.typed += T.typed ? "," : "0,"; }
+  else if (T.typed.length < 8) T.typed += k;
+  $("td-ans").innerHTML = esc(T.typed) || "&nbsp;";
+}
+function tdSubmitNum() { if (!T.typed) return; const v = parseFloat(T.typed.replace(",", ".")); tdAnswer(Math.abs(v - T.q.ans) < 1e-9); }
+function tdSubmitMc(i) { tdAnswer(T.q.choices[i] === T.q.ans); }
+function tdAnswer(ok) {
+  if (T.over) return;
+  const p = profile();
+  if (ok) {
+    const gain = T.tries === 0 ? 15 : 8, dust = T.tries === 0 ? 10 : 5;
+    T.energy += gain; T.correct++; T.dust += dust; p.dust += dust;
+    const m = T.q.lower ? null : updSkill(p, T.skill, T.tries === 0, false); if (m) T.mastered.push(m);
+    T.fb = `Riktig! +${gain} ⚡`; T.fbClass = "good";
+    save(); tdNewQ(); tdPanel(); $("td-fb").classList.add("pop");
+    return;
+  }
+  if (T.tries === 0) {
+    T.tries = 1; T.showHint = true; if (!T.q.lower) updSkill(p, T.skill, false, true);
+    T.fb = "Nesten! Se på hintet og prøv igjen."; T.fbClass = "bad"; T.typed = "";
+    save(); tdPanel(); return;
+  }
+  T.fb = `Svaret var ${esc(typeof T.q.ans === "number" ? num(T.q.ans) : T.q.ans)}. Ny oppgave!`; T.fbClass = "bad";
+  tdNewQ(); tdPanel();
+}
+function tdClick(ev) {
+  if (T.over) return;
+  const cv = $("td"), r = cv.getBoundingClientRect();
+  const x = (ev.clientX - r.left) * TD_W / r.width, y = (ev.clientY - r.top) * TD_H / r.height;
+  const tower = T.towers.find((t) => Math.hypot(t.x - x, t.y - y) < 30);
+  if (tower) return tdUpgradeMenu(tower);
+  const spot = TD_SPOTS.find(([sx, sy]) => Math.hypot(sx - x, sy - y) < 30);
+  if (spot) tdBuildMenu(spot);
+}
+function tdBuildMenu(spot) {
+  T.paused = true; T.spot = spot;
+  openModal(`<h2>Bygg et tårn</h2><p>Du har ⚡ ${T.energy} energi. Spillet står på pause mens du velger.</p>
+    <div class="shop">${Object.entries(TOWERS).map(([k, d]) => `<button onclick="tdBuild('${k}')" ${T.energy < d.c ? "disabled" : ""}><span class="em">${d.e}</span>${d.n}<small>⚡ ${d.c}<br>${d.info}</small></button>`).join("")}</div>
+    <p class="muted" style="font-size:.9rem">For lite energi? Svar på flere oppgaver!</p>
+    <button class="big" onclick="tdClose()">Lukk</button>`);
+}
+function tdBuild(k) {
+  const d = TOWERS[k]; if (T.energy < d.c) return;
+  T.energy -= d.c; T.towers.push({ type: k, x: T.spot[0], y: T.spot[1], lvl: 1, cd: 0 }); tdClose();
+}
+function tdUpgradeMenu(t) {
+  T.paused = true; T.sel = t;
+  const d = TOWERS[t.type], cost = d.c * (t.lvl + 1);
+  openModal(`<h2>${d.e} ${d.n} ${"★".repeat(t.lvl)}</h2>
+    ${t.lvl < 3 ? `<p>Oppgrader til nivå ${t.lvl + 1}: sterkere og lengre rekkevidde.</p><button class="primary big" onclick="tdUpgrade()" ${T.energy < cost ? "disabled" : ""}>Oppgrader for ⚡ ${cost}</button>` : "<p>Dette tårnet er på høyeste nivå! 🌟</p>"}
+    <button class="big" style="margin-top:10px" onclick="tdClose()">Lukk</button>`);
+}
+function tdUpgrade() {
+  const t = T.sel, cost = TOWERS[t.type].c * (t.lvl + 1);
+  if (T.energy < cost || t.lvl >= 3) return;
+  T.energy -= cost; t.lvl++; tdClose();
+}
+function tdClose() { closeModal(); if (T) { T.paused = false; T.last = 0; tdEnergy(); } }
+function tdQuit() { if (T && !T.over && T.correct > 0) return tdEnd(false, true); T = null; go("menu"); }
+function tdEnd(won, quit) {
+  if (T.over) return; T.over = true;
+  const p = profile();
+  if (won) { T.dust += 50; p.dust += 50; p.tdWon = p.tdWon || {}; const first = !p.tdWon[BOARDS[T.board].id]; p.tdWon[BOARDS[T.board].id] = true; T.unlocked = first && BOARDS[T.board + 1] ? BOARDS[T.board + 1] : null; }
+  const reasons = [];
+  for (const m of T.mastered) { T.dust += 50; p.dust += 50; reasons.push(`+50 ✨ for å mestre ${m}`); }
+  p.rounds++;
+  p.history.unshift({ t: nowStr(), type: "tarn", text: `Tårnforsvar: ${won ? "vant" : "bølge " + T.wave}, ${T.correct} riktige, +${T.dust} ✨` });
+  p.history = p.history.slice(0, 60);
+  save();
+  openModal(`<div class="center"><div style="font-size:3rem">${won ? "🏆" : quit ? "👋" : "💥"}</div>
+    <h2>${won ? "Du forsvarte planeten!" : quit ? "Spillet er avsluttet" : `Monstrene kom gjennom på bølge ${T.wave}`}</h2>
+    <p style="font-size:1.2rem">Du svarte riktig på <b>${T.correct}</b> oppgaver.</p>
+    <div class="stats"><div class="stat"><b>✨ +${T.dust}</b><span>stjernestøv</span></div></div>
+    ${T.mastered.length ? `<p>🏅 Du har mestret: <b>${T.mastered.map(esc).join(", ")}</b>!</p>` : ""}
+    ${reasons.length ? `<p class="muted">${reasons.join(" · ")}</p>` : ""}
+    ${T.unlocked ? `<p style="font-size:1.15rem">🔓 Nytt brett låst opp: <b>${T.unlocked.e} ${T.unlocked.n}</b>!</p>` : ""}
+    <div class="grid2"><button class="primary big" onclick="startTD()">Spill igjen</button><button class="big" onclick="go('tdselect')">Velg brett</button></div>
+    <button class="ghost" style="margin-top:10px;color:var(--ink);border-color:#ccc" onclick="T=null; go('menu')">Til planeten</button></div>`);
+}
+
+/* ---------- Tastatur ---------- */
+document.addEventListener("keydown", (e) => {
+  if (cur.screen === "td" && T && !T.over && !T.paused) {
+    if (T.q.kind === "num") {
+      if (/^[0-9]$/.test(e.key)) tdKey(e.key);
+      else if (e.key === "," || e.key === ".") tdKey(",");
+      else if (e.key === "Backspace") tdKey("⌫");
+      else if (e.key === "Enter") tdSubmitNum();
+    } else if (/^[1-4]$/.test(e.key) && Number(e.key) <= T.q.choices.length) tdSubmitMc(Number(e.key) - 1);
+    return;
+  }
+  if (cur.screen !== "round" || !cur.round) return;
+  const r = cur.round;
+  if (r.locked && e.key === "Enter") { e.preventDefault(); return advance(); }
+  if (r.q.kind === "num" && !r.locked) {
+    if (/^[0-9]$/.test(e.key)) key(e.key);
+    else if (e.key === "," || e.key === ".") key(",");
+    else if (e.key === "Backspace") key("⌫");
+    else if (e.key === "Enter") submitNum();
+  } else if (r.q.kind === "mc" && !r.locked && /^[1-4]$/.test(e.key) && Number(e.key) <= r.q.choices.length) submitMc(Number(e.key) - 1);
+});
+
+/* ---------- Stjernehimmel ---------- */
+(function stars() {
+  const cv = $("stars"), ctx = cv.getContext("2d");
+  let pts = [];
+  function size() {
+    cv.width = innerWidth; cv.height = innerHeight;
+    pts = Array.from({ length: Math.floor(innerWidth * innerHeight / 9000) }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, r: Math.random() * 1.6 + .3, p: Math.random() * 6 }));
+  }
+  function draw(t) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (const s of pts) { ctx.globalAlpha = .4 + .6 * Math.abs(Math.sin(t / 1400 + s.p)); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
+    requestAnimationFrame(draw);
+  }
+  addEventListener("resize", size); size(); requestAnimationFrame(draw);
+})();
+
+render();
+</script>
+</body>
+</html>

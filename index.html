@@ -103,6 +103,13 @@
   .board small { color: rgba(255,255,255,.85); font-weight: 400; }
 .settings { margin-top: 14px; }
   .settings summary { cursor: pointer; font-weight: 700; }
+.medals { font-size: 1.4rem; letter-spacing: 4px; }
+  .medals .dim, .dim { opacity: .25; filter: grayscale(1); }
+  .trophy-table td, .trophy-table th { text-align: center; }
+  .trophy-table tr.cur { background: #fff4d6; }
+  .boards-mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  .boards-mini div { background: var(--soft); border-radius: 12px; padding: 10px; }
+  .boards-mini div.won { background: #d9f5e5; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -702,7 +709,7 @@ GEN[7] = {
 let cur = { screen: "home", pid: null, round: null, typed: "" };
 
 function render() {
-  const fn = { home: renderHome, menu: renderMenu, round: renderRound, result: renderResult, shop: renderShop, newprofile: renderNewProfile, td: renderTD, tdselect: renderTDSelect }[cur.screen];
+  const fn = { home: renderHome, menu: renderMenu, round: renderRound, result: renderResult, shop: renderShop, newprofile: renderNewProfile, td: renderTD, tdselect: renderTDSelect, trophies: renderTrophies }[cur.screen];
   $("app").innerHTML = fn();
   $("app").classList.toggle("wide", cur.screen === "td");
   if (cur.screen === "td") tdAfterRender();
@@ -784,7 +791,7 @@ function renderMenu() {
     const st = skillState(p, s.k);
     h += `<button onclick="startRound('${s.k}')">${st.mastered ? "🏅 " : ""}${s.n}<span class="lvl">Nivå ${"⭐".repeat(st.d)}</span></button>`;
   }
-  h += `</div></div><button class="big" onclick="go('shop')">🛍️ Butikk</button>` + renderSettings(p);
+  h += `</div></div><div class="grid2"><button class="big" onclick="go('shop')">🛍️ Butikk</button><button class="big" onclick="go('trophies')">🏆 Trofeer</button></div>` + renderSettings(p);
   return h;
 }
 
@@ -1010,6 +1017,24 @@ function setBoard(i) {
       TD_DECO.push([x, y, b.deco[k % b.deco.length]]);
   }
 }
+const MEDAL = { lett: "🥉", normal: "🥈", vanskelig: "🥇" };
+function hasWin(p, g, dk, id) { return !!(p.tdWins && p.tdWins[`${g}-${dk}-${id}`]); }
+function trophyCount(p, g, dk) { return BOARDS.filter((b) => hasWin(p, g, dk, b.id)).length; }
+function trophyDone(p, g, dk) { return trophyCount(p, g, dk) === BOARDS.length; }
+function renderTrophies() {
+  const p = profile(), dks = Object.keys(DIFFS);
+  const total = GRADES.reduce((a, g) => a + dks.filter((k) => trophyDone(p, g, k)).length, 0);
+  let h = `<div class="topbar"><button class="ghost" onclick="go('menu')">← Tilbake</button><span class="pill">🏆 ${total} av ${GRADES.length * dks.length} trofeer</span></div>
+  <div class="card"><h2>Brettmester-trofeer</h2><p class="muted">Vinn alle ${BOARDS.length} brettene i tårnforsvaret på en vanskelighetsgrad for å få trofeet for det klassetrinnet.</p>
+  <table class="trophy-table"><tr><th>Klasse</th>${dks.map((k) => `<th>${MEDAL[k]} ${DIFFS[k].n}</th>`).join("")}</tr>`;
+  for (const g of GRADES) {
+    h += `<tr class="${g === p.level ? "cur" : ""}"><td><b>${g}.</b></td>${dks.map((k) => { const c = trophyCount(p, g, k); return `<td>${c === BOARDS.length ? "🏆" : `<span class="muted">${c}/${BOARDS.length}</span>`}</td>`; }).join("")}</tr>`;
+  }
+  h += `</table></div><div class="card"><h2>${p.level}. klasse – ${diffOf(p).n}</h2><div class="boards-mini">`;
+  const dk = p.diff || "normal";
+  for (const b of BOARDS) h += `<div class="${hasWin(p, p.level, dk, b.id) ? "won" : ""}">${b.e} ${b.n} ${hasWin(p, p.level, dk, b.id) ? MEDAL[dk] : "–"}</div>`;
+  return h + `</div><button class="primary big" style="margin-top:12px" onclick="go('tdselect')">🏰 Spill tårnforsvar</button></div>`;
+}
 function boardOpen(p, i) { const w = p.tdWon || {}; return i === 0 || !!w[BOARDS[i - 1].id] || !!w[BOARDS[i].id]; }
 function renderTDSelect() {
   const p = profile();
@@ -1017,7 +1042,9 @@ function renderTDSelect() {
     <div class="boards">${BOARDS.map((b, i) => { const open = boardOpen(p, i), won = p.tdWon && p.tdWon[b.id];
       return `<button class="card board" style="background:${open ? b.bg : "#555"};color:#fff" onclick="${open ? `startTD(${i})` : ""}" ${open ? "" : "disabled"}>
         <span style="font-size:2.6rem">${open ? b.e : "🔒"}</span><b style="font-size:1.25rem">${b.n} ${won ? "🏆" : ""}</b>
-        <small>${open ? b.info : `Vinn «${BOARDS[i - 1].n}» for å låse opp`}</small><small>${"💀".repeat(i + 1)}</small></button>`; }).join("")}</div>`;
+        <small>${open ? b.info : `Vinn «${BOARDS[i - 1].n}» for å låse opp`}</small><small>${"💀".repeat(i + 1)}</small>
+        <span class="medals">${Object.keys(DIFFS).map((k) => `<span title="${DIFFS[k].n}" class="${hasWin(p, p.level, k, b.id) ? "" : "dim"}">${MEDAL[k]}</span>`).join("")}</span></button>`; }).join("")}</div>
+    <p class="center" style="color:#d9d0ff">Medaljer for ${p.level}. klasse: 🥉 Lett · 🥈 Normal · 🥇 Utfordrende</p>`;
 }
 function posAt(dist, pi = 0) {
   const P = TD_PIS[pi] || TD_PI;
@@ -1279,7 +1306,12 @@ function tdQuit() { if (T && !T.over && T.correct > 0) return tdEnd(false, true)
 function tdEnd(won, quit) {
   if (T.over) return; T.over = true;
   const p = profile();
-  if (won) { T.dust += 50; p.dust += 50; p.tdWon = p.tdWon || {}; const first = !p.tdWon[BOARDS[T.board].id]; p.tdWon[BOARDS[T.board].id] = true; T.unlocked = first && BOARDS[T.board + 1] ? BOARDS[T.board + 1] : null; }
+  if (won) { T.dust += 50; p.dust += 50; p.tdWon = p.tdWon || {}; const first = !p.tdWon[BOARDS[T.board].id]; p.tdWon[BOARDS[T.board].id] = true; T.unlocked = first && BOARDS[T.board + 1] ? BOARDS[T.board + 1] : null;
+    const dk = p.diff || "normal", before = trophyDone(p, p.level, dk), newMedal = !hasWin(p, p.level, dk, BOARDS[T.board].id);
+    p.tdWins = p.tdWins || {}; p.tdWins[`${p.level}-${dk}-${BOARDS[T.board].id}`] = true;
+    T.medal = newMedal ? `${MEDAL[dk]} Ny medalje: ${BOARDS[T.board].n} på ${DIFFS[dk].n} (${p.level}. klasse)` : null;
+    T.trophy = !before && trophyDone(p, p.level, dk) ? `🏆 Nytt trofé: Brettmester ${p.level}. klasse – ${DIFFS[dk].n}!` : null;
+    if (T.trophy) { T.dust += 100; p.dust += 100; } }
   const reasons = [];
   for (const m of T.mastered) { T.dust += 50; p.dust += 50; reasons.push(`+50 ✨ for å mestre ${m}`); }
   p.rounds++;
@@ -1292,6 +1324,8 @@ function tdEnd(won, quit) {
     <div class="stats"><div class="stat"><b>✨ +${T.dust}</b><span>stjernestøv</span></div></div>
     ${T.mastered.length ? `<p>🏅 Du har mestret: <b>${T.mastered.map(esc).join(", ")}</b>!</p>` : ""}
     ${reasons.length ? `<p class="muted">${reasons.join(" · ")}</p>` : ""}
+    ${T.trophy ? `<p class="pop" style="font-size:1.3rem;font-weight:800">${T.trophy}<br><small>+100 ✨</small></p>` : ""}
+    ${T.medal ? `<p style="font-size:1.1rem">${T.medal}</p>` : ""}
     ${T.unlocked ? `<p style="font-size:1.15rem">🔓 Nytt brett låst opp: <b>${T.unlocked.e} ${T.unlocked.n}</b>!</p>` : ""}
     <div class="grid2"><button class="primary big" onclick="startTD()">Spill igjen</button><button class="big" onclick="go('tdselect')">Velg brett</button></div>
     <button class="ghost" style="margin-top:10px;color:var(--ink);border-color:#ccc" onclick="T=null; go('menu')">Til planeten</button></div>`);

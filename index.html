@@ -757,6 +757,15 @@ function createProfile() {
 }
 
 /* ---------- Planet ---------- */
+const MAX_SIZE = 5;
+// Planeten: liste med [emoji, størrelse]. Gamle lagringer med like ting slås sammen.
+function planetItems(p) {
+  if (!p.planet.length || Array.isArray(p.planet[0])) return p.planet;
+  const m = new Map(); for (const e of p.planet) m.set(e, Math.min(MAX_SIZE, (m.get(e) || 0) + 1));
+  p.planet = [...m.entries()]; save(); return p.planet;
+}
+function sizeOf(p, e) { const f = planetItems(p).find((x) => x[0] === e); return f ? f[1] : 0; }
+function priceOf(p, it) { return it.c * (sizeOf(p, it.e) + 1); }
 function planetSvg(p, size) {
   const c = 150, R = 128;
   let s = `<svg width="${size}" height="${size}" viewBox="0 0 300 300">
@@ -765,9 +774,9 @@ function planetSvg(p, size) {
     <circle cx="${c}" cy="${c}" r="${R}" fill="url(#pg)"/>
     <ellipse cx="110" cy="95" rx="30" ry="14" fill="rgba(255,255,255,.18)"/>`;
   if (!p.planet.length) s += `<text x="${c}" y="${c + 6}" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">Kjøp ting i butikken!</text>`;
-  p.planet.forEach((e, i) => {
-    const a = i * 137.5 * Math.PI / 180, r = 22 + 92 * Math.sqrt((i + 0.5) / MAX_PLANET);
-    s += `<text x="${c + r * Math.cos(a)}" y="${c + r * Math.sin(a) + 10}" text-anchor="middle" font-size="28">${e}</text>`;
+  planetItems(p).forEach(([e, n], i, all) => {
+    const a = i * 137.5 * Math.PI / 180, r = 18 + 88 * Math.sqrt((i + 0.5) / Math.max(all.length, 8)), fs = 26 + 11 * (n - 1);
+    s += `<text x="${c + r * Math.cos(a)}" y="${c + r * Math.sin(a) + fs * 0.35}" text-anchor="middle" font-size="${fs}">${e}</text>`;
   });
   return s + "</svg>";
 }
@@ -913,19 +922,23 @@ function renderResult() {
 
 /* ---------- Butikk ---------- */
 function renderShop() {
-  const p = profile(), full = p.planet.length >= MAX_PLANET;
+  const p = profile();
   let h = `<div class="topbar"><button class="ghost" onclick="go('menu')">← Tilbake</button><span class="pill">✨ ${p.dust} stjernestøv</span></div>
-    <div class="card center"><div class="planet-wrap">${planetSvg(p, 200)}</div>${full ? '<p class="muted">Planeten er full! Snart kommer flere planeter. 🪐</p>' : ""}</div>
+    <div class="card center"><div class="planet-wrap">${planetSvg(p, 220)}</div><p class="muted" style="margin:6px 0 0">Kjøp det samme igjen for å gjøre det større (opptil ${MAX_SIZE} størrelser).</p></div>
     <div class="card"><h2>Butikk</h2><div class="shop">`;
   SHOP.forEach((it, i) => {
-    h += `<button onclick="buy(${i})" ${p.dust < it.c || full ? "disabled" : ""}><span class="em">${it.e}</span>${it.n}<small>✨ ${it.c}</small></button>`;
+    const n = sizeOf(p, it.e), max = n >= MAX_SIZE, price = priceOf(p, it);
+    h += `<button onclick="buy(${i})" ${p.dust < price || max ? "disabled" : ""}><span class="em">${it.e}</span>${it.n}
+      <small>${max ? "Største størrelse! 🌟" : `✨ ${price}${n ? ` · gjør større (${n + 1}/${MAX_SIZE})` : ""}`}</small>${n ? `<small>${"●".repeat(n)}${"○".repeat(MAX_SIZE - n)}</small>` : ""}</button>`;
   });
   return h + "</div></div>";
 }
 function buy(i) {
-  const p = profile(), it = SHOP[i];
-  if (p.dust < it.c || p.planet.length >= MAX_PLANET) return;
-  p.dust -= it.c; p.planet.push(it.e); save(); render();
+  const p = profile(), it = SHOP[i], n = sizeOf(p, it.e), price = priceOf(p, it);
+  if (p.dust < price || n >= MAX_SIZE) return;
+  p.dust -= price;
+  if (n) planetItems(p).find((x) => x[0] === it.e)[1]++; else planetItems(p).push([it.e, 1]);
+  save(); render();
 }
 
 /* ---------- Modal ---------- */

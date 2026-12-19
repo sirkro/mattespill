@@ -957,40 +957,49 @@ const TOWERS = {
 const TD_WAVES = 6;
 let T = null;
 
-function pathInfo() {
+function pathInfo(path = TD_PATH) {
   const seg = []; let total = 0;
-  for (let i = 0; i < TD_PATH.length - 1; i++) {
-    const [x1, y1] = TD_PATH[i], [x2, y2] = TD_PATH[i + 1], len = Math.hypot(x2 - x1, y2 - y1);
+  for (let i = 0; i < path.length - 1; i++) {
+    const [x1, y1] = path[i], [x2, y2] = path[i + 1], len = Math.hypot(x2 - x1, y2 - y1);
     seg.push({ x1, y1, x2, y2, len, start: total }); total += len;
   }
   return { seg, total };
 }
-let TD_PI = pathInfo(), TD_DECO = [];
+let TD_PI = pathInfo(), TD_PATHS = [TD_PATH], TD_PIS = [TD_PI], TD_BASE = TD_PATH[TD_PATH.length - 1], TD_DECO = [];
 const BOARDS = [
   { id: "eng", n: "Stjerneenga", e: "🌌", hp: 1, bg: "#14303f", p1: "#6b4f9e", p2: "#8a6cc4", deco: ["✨", "🌟"], path: TD_PATH, spots: TD_SPOTS, info: "Den første planeten. Fin å starte på." },
+  { id: "rett", n: "Den rette vei", e: "🛣️", hp: 0.8, bg: "#1f3a24", p1: "#5b6b4a", p2: "#9aa77a", deco: ["🌲", "🌳", "🍄"], info: "Én helt rett vei tvers over brettet. Plasser tårnene smart!",
+    path: [[-30, 250], [740, 250]], nspots: 14 },
   { id: "orken", n: "Sanddynene", e: "🏜️", hp: 1.15, bg: "#4a3418", p1: "#b98a3e", p2: "#e0c068", deco: ["🌵", "🦂", "🪨"], info: "En lang sikk-sakk-sti gjennom ørkenen.",
     path: [[-30, 410], [150, 410], [150, 80], [330, 80], [330, 410], [510, 410], [510, 80], [690, 80], [690, 270], [750, 270]] },
   { id: "is", n: "Isriket", e: "❄️", hp: 1.2, bg: "#0e2a47", p1: "#6fa8d6", p2: "#d6efff", deco: ["❄️", "⛄", "🐧"], info: "Monstrene sklir i spiral mot midten.",
     path: [[-30, 250], [110, 250], [110, 420], [690, 420], [690, 80], [250, 80], [250, 300], [530, 300], [530, 200], [600, 200]] },
   { id: "vulkan", n: "Vulkanøya", e: "🌋", hp: 1.2, bg: "#2a0d0d", p1: "#7a2e1a", p2: "#c2552a", deco: ["🔥", "🌋", "🪨"], info: "Kort sti og sterke monstre. Bare for de modigste!",
     path: [[-30, 100], [180, 100], [180, 400], [400, 400], [400, 100], [600, 100], [600, 380], [750, 380]] },
+  { id: "tvilling", n: "Tvillingveiene", e: "🔀", hp: 0.7, bg: "#1a1840", p1: "#3f6e8c", p2: "#7fb8d8", deco: ["🌙", "🛰️", "☄️"], info: "To veier, én fra hver side, med mange svinger. Forsvar planeten i midten!", nspots: 14,
+    base: [400, 250],
+    paths: [
+      [[-30, 60], [310, 60], [310, 190], [60, 190], [60, 330], [230, 330], [230, 440], [350, 440], [350, 250], [372, 250]],
+      [[830, 440], [490, 440], [490, 310], [740, 310], [740, 170], [570, 170], [570, 60], [450, 60], [450, 250], [428, 250]],
+    ] },
 ];
 function distToPath(x, y) {
   let m = 1e9;
-  for (const s of TD_PI.seg) { const dx = s.x2 - s.x1, dy = s.y2 - s.y1, t = Math.max(0, Math.min(1, ((x - s.x1) * dx + (y - s.y1) * dy) / (s.len * s.len))); m = Math.min(m, Math.hypot(s.x1 + dx * t - x, s.y1 + dy * t - y)); }
+  for (const pi of TD_PIS) for (const s of pi.seg) { const dx = s.x2 - s.x1, dy = s.y2 - s.y1, t = Math.max(0, Math.min(1, ((x - s.x1) * dx + (y - s.y1) * dy) / (s.len * s.len))); m = Math.min(m, Math.hypot(s.x1 + dx * t - x, s.y1 + dy * t - y)); }
   return m;
 }
 function setBoard(i) {
   const b = BOARDS[i];
-  TD_PATH = b.path; TD_PI = pathInfo();
-  const end = TD_PATH[TD_PATH.length - 1];
+  TD_PATHS = b.paths || [b.path]; TD_PIS = TD_PATHS.map((pa) => pathInfo(pa));
+  TD_PATH = TD_PATHS[0]; TD_PI = TD_PIS[0];
+  const end = TD_BASE = b.base || TD_PATH[TD_PATH.length - 1];
   if (!b.spots) {
     // Finn plasser for tårn nær stien, men ikke på den
     const c = [];
     for (let y = 70; y <= 450; y += 20) for (let x = 40; x <= 760; x += 20) { const d = distToPath(x, y); if (d >= 52 && d <= 75 && Math.hypot(x - end[0], y - end[1]) > 70) c.push([x, y, d]); }
     const spots = [];
     for (const [x, y] of c.sort((a, b2) => ((a[0] * 7 + a[1] * 13) % 29) - ((b2[0] * 7 + b2[1] * 13) % 29)))
-      if (spots.length < 12 && spots.every(([sx, sy]) => Math.hypot(sx - x, sy - y) >= 95)) spots.push([x, y]);
+      if (spots.length < (b.nspots || 12) && spots.every(([sx, sy]) => Math.hypot(sx - x, sy - y) >= 95)) spots.push([x, y]);
     b.spots = spots;
   }
   TD_SPOTS = b.spots;
@@ -1001,7 +1010,7 @@ function setBoard(i) {
       TD_DECO.push([x, y, b.deco[k % b.deco.length]]);
   }
 }
-function boardOpen(p, i) { return i === 0 || !!(p.tdWon && p.tdWon[BOARDS[i - 1].id]); }
+function boardOpen(p, i) { const w = p.tdWon || {}; return i === 0 || !!w[BOARDS[i - 1].id] || !!w[BOARDS[i].id]; }
 function renderTDSelect() {
   const p = profile();
   return `<div class="topbar"><button class="ghost" onclick="go('menu')">← Tilbake</button><span class="pill">🏰 Velg brett</span></div>
@@ -1010,9 +1019,10 @@ function renderTDSelect() {
         <span style="font-size:2.6rem">${open ? b.e : "🔒"}</span><b style="font-size:1.25rem">${b.n} ${won ? "🏆" : ""}</b>
         <small>${open ? b.info : `Vinn «${BOARDS[i - 1].n}» for å låse opp`}</small><small>${"💀".repeat(i + 1)}</small></button>`; }).join("")}</div>`;
 }
-function posAt(dist) {
-  for (const s of TD_PI.seg) if (dist <= s.start + s.len) { const t = (dist - s.start) / s.len; return [s.x1 + (s.x2 - s.x1) * t, s.y1 + (s.y2 - s.y1) * t]; }
-  const l = TD_PATH[TD_PATH.length - 1]; return [l[0], l[1]];
+function posAt(dist, pi = 0) {
+  const P = TD_PIS[pi] || TD_PI;
+  for (const s of P.seg) if (dist <= s.start + s.len) { const t = (dist - s.start) / s.len; return [s.x1 + (s.x2 - s.x1) * t, s.y1 + (s.y2 - s.y1) * t]; }
+  const l = TD_PATHS[pi] || TD_PATH, e = l[l.length - 1]; return [e[0], e[1]];
 }
 
 function updSkill(p, key, firstTryRight, firstWrong) {
@@ -1077,23 +1087,23 @@ function tdUpdate(dt) {
   }
   if (T.spawnQ.length) {
     T.spawnT -= dt;
-    if (T.spawnT <= 0) { const e = T.spawnQ.shift(); e.dist = 0; e.slow = 0; T.enemies.push(e); T.spawnT = 1.3; }
+    if (T.spawnT <= 0) { const e = T.spawnQ.shift(); e.dist = 0; e.slow = 0; e.pi = e.boss ? 0 : (T.spawnN = (T.spawnN || 0) + 1) % TD_PIS.length; T.enemies.push(e); T.spawnT = 1.3; }
   }
   for (const e of T.enemies) {
     const sp = e.sp * T.speedMul * (e.slow > 0 ? 0.5 : 1);
     e.slow -= dt; e.dist += sp * dt;
-    if (e.dist >= TD_PI.total) { e.dead = true; T.lives -= e.boss ? 5 : 1; T.fx.push({ k: "hit", t: 0.4 }); }
+    if (e.dist >= TD_PIS[e.pi].total) { e.dead = true; T.lives -= e.boss ? 5 : 1; T.fx.push({ k: "hit", t: 0.4 }); }
   }
   for (const t of T.towers) {
     const def = TOWERS[t.type]; t.cd -= dt; if (t.cd > 0) continue;
     const range = def.range + 15 * (t.lvl - 1), dmg = def.dmg * Math.pow(1.6, t.lvl - 1);
     let target = null;
-    for (const e of T.enemies) { if (e.dead) continue; const [x, y] = posAt(e.dist); if (Math.hypot(x - t.x, y - t.y) <= range && (!target || e.dist > target.dist)) target = e; }
+    for (const e of T.enemies) { if (e.dead) continue; const [x, y] = posAt(e.dist, e.pi); if (Math.hypot(x - t.x, y - t.y) <= range && (!target || e.dist / TD_PIS[e.pi].total > target.dist / TD_PIS[target.pi].total)) target = e; }
     if (!target) continue;
     t.cd = def.rate;
-    const [tx, ty] = posAt(target.dist);
+    const [tx, ty] = posAt(target.dist, target.pi);
     if (t.type === "rakett") {
-      for (const e of T.enemies) { const [x, y] = posAt(e.dist); if (!e.dead && Math.hypot(x - tx, y - ty) < 55) e.hp -= dmg; }
+      for (const e of T.enemies) { const [x, y] = posAt(e.dist, e.pi); if (!e.dead && Math.hypot(x - tx, y - ty) < 55) e.hp -= dmg; }
       T.fx.push({ k: "boom", x: tx, y: ty, t: 0.35 });
     } else {
       target.hp -= dmg; if (t.type === "frost") target.slow = 1.5;
@@ -1101,7 +1111,7 @@ function tdUpdate(dt) {
     T.fx.push({ k: "beam", x1: t.x, y1: t.y, x2: tx, y2: ty, col: def.col, t: 0.12 });
   }
   let killed = 0;
-  for (const e of T.enemies) if (!e.dead && e.hp <= 0) { e.dead = true; killed++; T.fx.push({ k: "pop", x: posAt(e.dist)[0], y: posAt(e.dist)[1], t: 0.4 }); }
+  for (const e of T.enemies) if (!e.dead && e.hp <= 0) { e.dead = true; killed++; T.fx.push({ k: "pop", x: posAt(e.dist, e.pi)[0], y: posAt(e.dist, e.pi)[1], t: 0.4 }); }
   if (killed) { T.energy += 2 * killed; tdEnergy(); }
   T.enemies = T.enemies.filter((e) => !e.dead);
   for (const f of T.fx) f.t -= dt;
@@ -1127,11 +1137,13 @@ function tdDraw() {
   g.globalAlpha = 1;
   // sti
   g.lineCap = "round"; g.lineJoin = "round";
-  g.strokeStyle = B.p1; g.lineWidth = 46; g.beginPath(); TD_PATH.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
-  g.strokeStyle = B.p2; g.lineWidth = 34; g.stroke();
+  for (const P of TD_PATHS) {
+    g.strokeStyle = B.p1; g.lineWidth = 46; g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+    g.strokeStyle = B.p2; g.lineWidth = 34; g.stroke();
+  }
   // planeten (basen)
-  const [bx, by] = TD_PATH[TD_PATH.length - 1];
-  g.font = "64px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🪐", bx + 10, by);
+  const [bx, by] = TD_BASE;
+  g.font = "64px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🪐", bx + (B.base ? 0 : 10), by);
   // plasser
   for (const [x, y] of TD_SPOTS) {
     if (T.towers.some((t) => t.x === x && t.y === y)) continue;
@@ -1156,7 +1168,7 @@ function tdDraw() {
   }
   // monstre
   for (const e of T.enemies) {
-    const [x, y] = posAt(e.dist);
+    const [x, y] = posAt(e.dist, e.pi);
     g.font = `${e.r * 2}px serif`; g.fillText(e.type, x, y);
     if (e.slow > 0) { g.strokeStyle = "#8ecae6"; g.lineWidth = 3; g.beginPath(); g.arc(x, y, e.r + 4, 0, 7); g.stroke(); }
     g.fillStyle = "#300"; g.fillRect(x - 18, y - e.r - 10, 36, 5);

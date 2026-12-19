@@ -12,3 +12,9 @@ Spillet er én fil (`index.html`) uten avhengigheter. Fremgangen lagres i nettle
 ## Kjøre lokalt
 
 Åpne `index.html` i en nettleser, eller server mappen med en hvilken som helst statisk webserver.
+
+## Publisering
+
+Hver push til `main` bygger imaget `ghcr.io/sirkro/mattespill:latest` (GitHub Actions, `.github/workflows/image.yml`).
+Spillet kjører på docker3 i hjemmelabben og vises på https://matte.mlo.no (oppsett i `sirkro/homelab`, `stacks/docker3-portainer/mattespill`).
+Renovate i homelab-repoet lager en PR med ny versjon etter en endring her, og etter at den er merget er spillet oppdatert innen ca. 5 minutter.

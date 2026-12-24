@@ -1,5 +1,5 @@
-# Builds the game (Stjernebyggerne) into an image at ghcr.io/sirkro/mattespill.
-# The image keeps its old name because the homelab repo deploys it under that name.
+# Builds the game (Stjernebyggerne) into an image at ghcr.io/sirkro/stjernebyggerne.
+# Until 2026-12-24 it was published as ghcr.io/sirkro/mattespill, which gets no new versions.
 # Every run starts the image and tests it (test/smoke.sh) before anything is published.
 # Runs on every pull request and push to main, and weekly without cache to pick up Alpine security fixes.
 # New Node versions come as pull requests from Renovate, since the base image is pinned by digest.
@@ -51,7 +51,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
-            ghcr.io/sirkro/mattespill:latest
-            ghcr.io/sirkro/mattespill:sha-${{ github.sha }}
+            ghcr.io/sirkro/stjernebyggerne:latest
+            ghcr.io/sirkro/stjernebyggerne:sha-${{ github.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}

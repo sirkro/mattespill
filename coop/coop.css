@@ -34,6 +34,7 @@
 #app.tv .co-team { grid-template-columns: repeat(4, 1fr); max-width: 1500px; margin: 1vh auto 0; }
 #app.tv .co-mate { font-size: clamp(1rem, 1.5vw, 1.7rem); }
 #app.tv .co-status { font-size: clamp(1.1rem, 1.8vw, 2rem); text-align: center; margin: 0 0 1vh; }
+.co-tvcode { color: #fff; font-weight: 700; font-size: clamp(1rem, 1.5vw, 1.7rem); margin-right: 1vw; }
 .co-tvlobby { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; align-items: center; max-width: 1400px; margin: 1vh auto; }
 .co-tvlobby .co-code { font-size: clamp(3rem, min(9vw, 15vh), 9rem); line-height: 1.1; }
 .co-tvlobby .co-qr svg { width: min(34vw, 42vh); height: min(34vw, 42vh); }

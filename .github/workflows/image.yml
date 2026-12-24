@@ -1,5 +1,7 @@
 # Builds the game into an image at ghcr.io/sirkro/mattespill.
-# Runs on every push to main, and weekly so the nginx base image gets its security fixes.
+# Every run starts the image and tests it (test/smoke.sh) before anything is published.
+# Runs on every pull request and push to main, and weekly without cache to pick up Alpine security fixes.
+# New nginx versions come as pull requests from Renovate, since the base image is pinned by digest.
 # The homelab repo deploys it (stacks/docker3-portainer/mattespill); Renovate there picks up new digests.
 name: image
 
@@ -20,18 +22,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # Needed to run apk upgrade in the arm64 image on an amd64 runner.
+      - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
+      - name: Build image for testing
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          pull: true
+          no-cache: true
+          load: true
+          tags: mattespill:test
+      - name: Smoke test
+        run: test/smoke.sh mattespill:test
       - uses: docker/login-action@v4
         if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
+      # Reuses the amd64 layers built above in this job, so the tested layers are the published ones.
+      - name: Build all platforms, publish outside pull requests
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          pull: true
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
             ghcr.io/sirkro/mattespill:latest

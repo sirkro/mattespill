@@ -54,9 +54,9 @@ Uten samarbeid holder det å åpne `index.html` rett i nettleseren, så lenge `o
 ## Publisering
 
 Hver push til `main` bygger imaget `ghcr.io/sirkro/mattespill:latest` (GitHub Actions, `.github/workflows/image.yml`).
-Spillet het tidligere «mattespill». Imaget, mappen i homelab-repoet og nettadressen beholder det navnet, slik at utrullingen og fremgangen som er lagret i nettleserne, ikke går tapt.
+Spillet het tidligere «mattespill». Imaget og mappen i homelab-repoet beholder det navnet, slik at utrullingen går som før. Fremgangen er lagret i nettleseren per adresse, så den følger ikke med hvis spillet flyttes til en ny.
 Imaget bygges også på nytt hver mandag uten mellomlager, slik at rettelser i Alpine-pakkene kommer med. Det publiseres bare når oppstartstesten er grønn.
-Spillet kjører på docker3 i hjemmelabben og vises på https://matte.mlo.no (oppsett i `sirkro/homelab`, `stacks/docker3-portainer/mattespill`).
+Spillet kjører på docker3 i hjemmelabben og vises på https://stjernebyggerne.mlo.no (oppsett i `sirkro/homelab`, `stacks/docker3-portainer/mattespill`).
 Renovate i homelab-repoet lager en PR med ny versjon etter en endring her, og etter at den er merget er spillet oppdatert innen ca. 5 minutter.
 
 ## Test

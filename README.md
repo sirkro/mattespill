@@ -35,5 +35,15 @@ Uten samarbeid holder det å åpne `index.html` rett i nettleseren.
 ## Publisering
 
 Hver push til `main` bygger imaget `ghcr.io/sirkro/mattespill:latest` (GitHub Actions, `.github/workflows/image.yml`).
+Imaget bygges også på nytt hver mandag uten mellomlager, slik at rettelser i Alpine-pakkene kommer med. Det publiseres bare når oppstartstesten er grønn.
 Spillet kjører på docker3 i hjemmelabben og vises på https://matte.mlo.no (oppsett i `sirkro/homelab`, `stacks/docker3-portainer/mattespill`).
 Renovate i homelab-repoet lager en PR med ny versjon etter en endring her, og etter at den er merget er spillet oppdatert innen ca. 5 minutter.
+
+## Test
+
+`test/smoke.sh` starter imaget og sjekker at forsiden svarer med `index.html`, at det går an å lage et samarbeidsrom, at helsesjekken blir grønn og at containeren ikke kjører som root:
+
+```sh
+docker build -t mattespill:test .
+test/smoke.sh mattespill:test
+```

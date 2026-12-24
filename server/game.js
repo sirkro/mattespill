@@ -74,6 +74,16 @@ export class Game {
     if (p) { p.connected = on; if (!on) p.holding = false; }
     this.updatePaused();
   }
+  // Samme spiller på en ny tilkobling: plassen, potten og resten følger med.
+  takeOver(oldId, newId, { name, avatar }) {
+    const old = this.state.players.get(oldId), p = new Player();
+    Object.assign(p, { name, avatar, color: old.color, ready: old.ready, connected: true });
+    for (const k of ["wallet", "lastAnswer", "lastActive"]) p[k] = old[k];
+    p.holding = false;
+    this.state.players.delete(oldId); this.state.players.set(newId, p);
+    this.speeds.set(newId, this.speeds.get(oldId)); this.speeds.delete(oldId);
+    this.updatePaused();
+  }
   updatePaused() {
     const n = this.connected().length;
     this.state.holdNeed = quorum(n);

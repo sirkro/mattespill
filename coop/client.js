@@ -2,7 +2,9 @@
 // Bruker profiler, oppgaver og hjelpere fra index.html (S, cur, profile, makeQ, esc, openModal …).
 import { COOP_BOARDS, COLORS, TOWERS, MAX_LVL, W, H, upgradeCost, posAt } from "./boards.js";
 
-const SAVED = "stjernebyggerne_coop"; // sessionStorage: så man kommer inn igjen etter en oppfriskning
+// Så man kommer inn igjen: sessionStorage for denne fanen (oppfriskning), localStorage for knappen «Tilbake til spillet».
+const SAVED = "stjernebyggerne_coop", LAST = "stjernebyggerne_coop_siste";
+const LAST_HOURS = 2, REPLACED = 4100;
 const WIN_DUST = 60, WAVE_DUST = 10, ANSWER_DUST = 5; // alle på laget får det samme
 
 let wallet = 0; // min egen energi
@@ -38,32 +40,59 @@ async function connect(fn) {
   catch (e) { error = /not found/.test(e.message) ? "Fant ikke noe spill med den koden." : /fetch|network|offline/i.test(e.message || "") || !e.message ? "Får ikke kontakt med spillserveren." : /locked/.test(e.message) ? "Laget er fullt." : e.message; }
   busy = false; refresh();
 }
+// En hemmelig nøkkel per spiller på denne enheten. Serveren bruker den til å gi samme plass tilbake.
+const who = () => (tv ? "tv" : cur.pid);
+function deviceKey() {
+  const id = `${SAVED}_key_${who()}`;
+  try {
+    let k = localStorage.getItem(id);
+    if (!k) { k = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem(id, k); }
+    return k;
+  } catch (e) { return ""; }
+}
 function joinOptions() {
-  if (tv) return { tv: true };
+  if (tv) return { tv: true, key: deviceKey() };
   const p = profile();
-  return { name: p.name, avatar: p.avatar, speed: diffOf(p).speed * (p.level <= 3 ? 0.85 : 1) };
+  return { key: deviceKey(), name: p.name, avatar: p.avatar, speed: diffOf(p).speed * (p.level <= 3 ? 0.85 : 1) };
 }
 const create = (i) => connect((c) => c.create("coop", { ...joinOptions(), board: i }));
 const join = (code) => connect((c) => c.joinById(code, joinOptions()));
 
-function remember() { try { sessionStorage.setItem(SAVED, JSON.stringify({ token: room.reconnectionToken, pid: cur.pid, tv })); } catch (e) {} }
+// Prøver flere ganger, for en oppfriskning treffer gjerne akkurat når nettet er tregt.
+const rejoin = (code) => connect(async (c) => {
+  for (let i = 0; ; i++) {
+    try { return await c.joinById(code, joinOptions()); }
+    catch (e) { if (i >= 5 || /not found|fullt|ferdig|skjermer/.test(e.message || "")) throw e; await new Promise((r) => setTimeout(r, 700 * (i + 1))); }
+  }
+}).then(() => { if (!room) { forget(); if (/Fant ikke|ferdig|fullt/.test(error)) { setLast(null); refresh(); } } });
+const readJson = (store, k) => { try { return JSON.parse(store.getItem(k)); } catch (e) { return null; } };
+function setLast(code) {
+  try { const all = readJson(localStorage, LAST) || {}; if (code) all[who()] = { code, at: Date.now() }; else delete all[who()]; localStorage.setItem(LAST, JSON.stringify(all)); } catch (e) {}
+}
+function lastCode() { const l = (readJson(localStorage, LAST) || {})[who()]; return l && Date.now() - l.at < LAST_HOURS * 3600000 ? l.code : null; }
+function remember() { try { sessionStorage.setItem(SAVED, JSON.stringify({ code: room.roomId, pid: cur.pid, tv })); } catch (e) {} setLast(room.roomId); }
 function forget() { try { sessionStorage.removeItem(SAVED); } catch (e) {} }
 
 function attach(r) {
   room = r; seen = {}; fx = []; drawn = new Map(); showBoard = null; L = null; holding = false;
   remember(); keepAwake();
-  r.reconnection.minUptime = 0;
+  r.reconnection.minUptime = 0; r.reconnection.enabled = !tv;
   r.onMessage("fx", (list) => { if (boardVisible()) for (const f of list) fx.push({ f, t: f[0] === "help" ? 3 : f[0] === "power" ? 1.2 : f[0] === "shot" ? 0.14 : 0.4 }); });
   r.onMessage("wallet", (w) => { wallet = w; if (room === r && cur.screen === "coop" && r.state && r.state.players) sync(); });
   if (!tv) r.send("wallet");
   r.onStateChange(() => { if (room === r && cur.screen === "coop") sync(); });
   r.onDrop(() => { release(); overlay("📡 Mistet kontakten. Prøver å koble til igjen …"); });
   r.onReconnect(() => { remember(); if (!tv) r.send("wallet"); overlay(""); });
-  r.onLeave(() => { if (room !== r) return; room = null; forget(); overlay(""); closeModal(); error = "Forbindelsen til spillet ble brutt."; if (cur.screen === "coop") render(); });
+  r.onLeave((code) => {
+    if (room !== r) return;
+    room = null; overlay(""); closeModal();
+    if (code === REPLACED) { forget(); error = "Du spiller videre i et annet vindu."; return refresh(); }
+    rejoin(r.roomId);
+  });
   requestAnimationFrame(frame);
 }
 function leave() {
-  const r = room; room = null; forget(); release(); overlay(""); L = null;
+  const r = room; room = null; forget(); setLast(null); release(); overlay(""); L = null;
   if (wake) { wake.release().catch(() => {}); wake = null; }
   if (r) r.leave().catch(() => {});
 }
@@ -81,6 +110,7 @@ function renderCoop() {
 function renderPick() {
   const p = tv ? null : profile();
   return `<div class="topbar"><button class="ghost" data-co="back">← Tilbake</button><span class="pill">${tv ? "📺 TV-visning" : "🤝 Samarbeid"}</span></div>
+  ${busy ? '<p class="sub">Kobler til …</p>' : lastCode() ? `<button class="primary big" style="margin-bottom:14px" data-co="resume" data-arg="${esc(lastCode())}">↩️ Tilbake til spillet (kode ${esc(lastCode())})</button>` : ""}
   <div class="card"><h2>${tv ? "Vis et spill som er laget" : "Bli med på et lag"}</h2>
     <form class="co-join" id="co-form"><input id="co-code" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Kode" aria-label="Kode"><button class="primary" ${busy ? "disabled" : ""}>${tv ? "Vis" : "Bli med"}</button></form>
     <div class="err">${esc(error)}</div></div>
@@ -110,7 +140,7 @@ function renderLobby() {
 
 const canvasHtml = '<canvas id="co-board"></canvas>';
 function renderPlay() {
-  return `<div class="topbar"><button class="ghost" data-co="quit">✕ Avslutt</button><span class="pill">🤝 ${board().n}</span><span class="pill" id="co-en"></span></div>
+  return `<div class="topbar"><button class="ghost" data-co="quit">✕ Avslutt</button><span class="pill">🔑 Kode ${esc(room.roomId)}</span><span class="pill" id="co-en"></span></div>
   <div class="co-status" id="co-status"></div>
   <div class="${boardVisible() ? "td-layout" : "co-pad"}">
     <div>${boardVisible() ? canvasHtml : ""}<div id="co-team" class="co-team"></div>
@@ -123,7 +153,7 @@ function renderPlay() {
 }
 function renderTvPlay() {
   return `<div class="co-status" id="co-status"></div>${canvasHtml}<div id="co-team" class="co-team"></div>
-    <div class="center" style="margin-top:1vh"><button class="ghost" data-co="quit">✕ Avslutt visningen</button></div>`;
+    <div class="center" style="margin-top:1vh"><span class="co-tvcode">🔑 Kode ${esc(room.roomId)}</span> <button class="ghost" data-co="quit">✕ Avslutt visningen</button></div>`;
 }
 
 function afterRender() {
@@ -387,6 +417,7 @@ function draw(cv, dt) {
 const actions = {
   back() { error = ""; const wasTv = tv; tv = false; $("app").classList.remove("tv"); go(wasTv ? "home" : "menu"); },
   create: (a) => create(Number(a)),
+  resume: (code) => rejoin(code),
   ready() { room.send("ready", { on: !me().ready }); },
   quit() { leave(); closeMenu(); actions.back(); },
   again() { room.send("again"); },
@@ -430,8 +461,9 @@ function readInvite() {
 }
 window.addEventListener("hashchange", readInvite);
 
-let saved = null; try { saved = JSON.parse(sessionStorage.getItem(SAVED)); } catch (e) {}
-if (saved && (saved.tv || S.profiles.some((p) => p.id === saved.pid))) {
+const saved = readJson(sessionStorage, SAVED);
+if (saved && saved.code && (saved.tv || S.profiles.some((p) => p.id === saved.pid))) {
   tv = saved.tv; cur.pid = saved.pid; cur.screen = "coop";
-  connect((c) => c.reconnect(saved.token)).then(() => { if (!room) { forget(); error = ""; readInvite(); if (!window.Coop.invited) actions.back(); } });
+  // Blir stående på samarbeidssiden med forklaring og «Tilbake til spillet» hvis det ikke går
+  rejoin(saved.code);
 } else { render(); readInvite(); }

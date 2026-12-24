@@ -1,7 +1,9 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { Client } from "@colyseus/sdk";
+import { matchMaker } from "@colyseus/core";
 import { createServer } from "./app.js";
+import { CoopRoom } from "./room.js";
 
 const PORT = 18099, url = `http://127.0.0.1:${PORT}`;
 let server;
@@ -34,15 +36,55 @@ test("TV viser brettet uten å telle som spiller, og et fullt lag starter", asyn
   await a.leave();
 });
 
-test("mister en spiller kontakten, tar spillet pause til spilleren er tilbake", async () => {
-  const c = new Client(url), a = quiet(await c.create("coop", { board: 0, name: "Ada" })), b = quiet(await c.joinById(a.roomId, { name: "Bo" }));
+async function game(keys = ["a", "b"]) {
+  const c = new Client(url), a = quiet(await c.create("coop", { board: 0, name: "Ada", avatar: "🦊", key: keys[0] })), b = quiet(await c.joinById(a.roomId, { name: "Bo", avatar: "🐯", key: keys[1] }));
   a.send("ready", { on: true }); b.send("ready", { on: true });
   await until(() => a.state.phase === "play" && !a.state.paused);
-  const token = b.reconnectionToken; b.reconnection.enabled = false; b.leave(false);
+  return { c, a, b };
+}
+const names = (r) => [...r.state.players.values()].map((p) => p.name).sort();
+
+test("kommer man tilbake med samme nøkkel, får man plassen sin, også før bruddet er oppdaget", async () => {
+  const { c, a, b } = await game();
+  b.send("build", { spot: 0, type: "laser" }); await until(() => a.state.towers.size === 1);
+  let code = 0; b.onLeave((x) => { code = x; });
+  let b2; for (let i = 0; i < 4; i++) b2 = quiet(await c.joinById(a.roomId, { name: "Bo", avatar: "🐯", key: "b" }));
+  await until(() => code === 4100);
+  await until(() => a.state.players.size === 2 && !a.state.paused && b2.state.players?.size === 2);
+  assert.deepEqual(names(a), ["Ada", "Bo"]); assert.equal(a.state.phase, "play");
+  const got = []; b2.onMessage("wallet", (w) => got.push(w)); b2.send("wallet");
+  await until(() => got.at(-1) === 25);
+  await b2.leave(); await until(() => a.state.phase === "left"); await a.leave();
+});
+
+test("etter et brudd er spillet på pause, og koden alene slipper inn på den ledige plassen", async () => {
+  const { c, a, b } = await game();
+  await assert.rejects(c.joinById(a.roomId, { name: "Fremmed", key: "x" }), /fullt/);
+  b.reconnection.enabled = false; b.leave(false);
   await until(() => a.state.paused);
-  const b2 = quiet(await c.reconnect(token));
-  await until(() => !a.state.paused); assert.equal(a.state.players.size, 2); assert.equal(a.state.phase, "play");
+  const b2 = quiet(await c.joinById(a.roomId, { name: "Bo", avatar: "🐯", key: "annen enhet" }));
+  await until(() => !a.state.paused); assert.deepEqual(names(a), ["Ada", "Bo"]);
   await b2.leave(); await a.leave();
+});
+
+test("den som ikke kommer tilbake, mister plassen etter en stund, og tomme rom ryddes bort", async () => {
+  const before = CoopRoom.reconnectSeconds; CoopRoom.reconnectSeconds = 0.5;
+  try {
+    const { a, b } = await game();
+    b.reconnection.enabled = false; b.leave(false);
+    await until(() => a.state.paused); await until(() => a.state.phase === "left");
+    a.reconnection.enabled = false; a.leave(false);
+    const open = async () => (await matchMaker.query({ roomId: a.roomId })).length;
+    for (let i = 0; i < 60 && await open(); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(await open(), 0);
+  } finally { CoopRoom.reconnectSeconds = before; }
+});
+
+test("en TV som friskes opp, tar over for seg selv", async () => {
+  const c = new Client(url), tv = quiet(await c.create("coop", { tv: true, board: 0, key: "tv" }));
+  let last; for (let i = 0; i < 4; i++) last = quiet(await c.joinById(tv.roomId, { tv: true, key: "tv" }));
+  await until(() => last.state.screens === 1); await new Promise((r) => setTimeout(r, 200)); assert.equal(last.state.screens, 1);
+  await last.leave();
 });
 
 test("hver spiller får bare vite sin egen pott", async () => {

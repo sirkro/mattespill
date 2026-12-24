@@ -32,6 +32,8 @@ Den som lager spillet får en kode på fire tall, som de andre skriver inn. For 
 - `coop/client.js`: lobby, kontroller, TV-visning og tegning
 - `server/game.js`: reglene. `server/room.js`: rommet i Colyseus
 
+Mister man kontakten eller frisker opp siden, kommer man inn igjen på samme plass. Koden vises under hele spillet og slipper også inn en annen enhet hvis en plass står ledig.
+
 Serveren lagrer ingenting. Navn og figur finnes i minnet så lenge spillet varer. Nettleseren sier selv fra om et svar er riktig, så det er mulig å jukse.
 
 ## Kjøre lokalt

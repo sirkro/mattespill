@@ -22,10 +22,10 @@
       "allowedVersions": "/^\\d+\\.\\d*[02468]\\./"
     },
     {
-      "description": "OSV does not cover Docker images, so treat every new nginx version as a possible security fix",
+      "description": "OSV does not cover Docker images, so treat new versions of the base image as possible security fixes. Renovate only offers LTS versions of node by itself",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["nginx/nginx-unprivileged"],
-      "matchUpdateTypes": ["major", "minor", "patch"],
+      "matchPackageNames": ["node", "nginx/nginx-unprivileged"],
+      "matchUpdateTypes": ["minor", "patch"],
       "groupName": null,
       "schedule": ["at any time"],
       "labels": ["security"]

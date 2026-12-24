@@ -12,8 +12,9 @@
 .co-mate button { padding: 5px 10px; font-size: .9rem; }
 #co-board { width: 100%; aspect-ratio: 1000 / 620; border-radius: 16px; display: block; box-shadow: 0 8px 24px rgba(0,0,0,.3); touch-action: manipulation; }
 .co-status { color: #fff; margin: 8px 0; min-height: 1.5em; font-weight: 600; }
-.co-spots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
-.co-spots button { padding: 8px 4px; border: 3px solid var(--pc); min-height: 60px; }
+.co-spots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
+.co-spots button { padding: 6px 0; border: 2px solid #d8d0f5; min-height: 52px; font-size: .95rem; }
+.co-spots button.built { background: #fff4d6; border-color: var(--accent); }
 .co-spots small { display: block; font-weight: 400; color: var(--muted); }
 #co-power { border: 3px solid var(--accent); text-align: center; }
 #co-power[hidden] { display: none; }

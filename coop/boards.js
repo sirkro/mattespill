@@ -1,7 +1,7 @@
 // Samarbeidsbrettene. Brukes både av serveren (regler) og nettleseren (tegning).
 export const W = 1000, H = 620;
 
-// Hver spiller har sin egen farge og sitt eget symbol (så ingen er avhengig av å skille fargene).
+// Farge og symbol ved navnet til hver spiller. Betyr ingenting for reglene: tårn og energi er felles.
 export const COLORS = [
   { n: "Blå", c: "#3aa0ff", s: "●" },
   { n: "Oransje", c: "#ff9433", s: "▲" },
@@ -10,13 +10,12 @@ export const COLORS = [
 ];
 
 export const TOWERS = {
-  laser:  { e: "⚡", n: "Laser",  c: 25, dmg: 9,  rate: 0.45, range: 125, info: "Rask og billig" },
-  frost:  { e: "❄️", n: "Frost",  c: 30, dmg: 5,  rate: 0.8,  range: 120, info: "Gjør monstrene trege" },
-  rakett: { e: "🚀", n: "Rakett", c: 50, dmg: 28, rate: 1.6,  range: 155, info: "Treffer flere på en gang" },
+  laser:  { e: "⚡", n: "Laser",  c: 25, dmg: 9,  rate: 0.45, range: 125, col: "#ffd166", info: "Rask og billig" },
+  frost:  { e: "❄️", n: "Frost",  c: 30, dmg: 5,  rate: 0.8,  range: 120, col: "#8ecae6", info: "Gjør monstrene trege" },
+  rakett: { e: "🚀", n: "Rakett", c: 50, dmg: 28, rate: 1.6,  range: 155, col: "#ff7a93", info: "Treffer flere på en gang" },
 };
 export const MAX_LVL = 3;
 export const upgradeCost = (type, lvl) => TOWERS[type].c * (lvl + 1);
-export const GIFT = 10;
 
 const mx = (p) => p.map(([x, y]) => [W - x, y]);
 const my = (p) => p.map(([x, y]) => [x, 640 - y]);
@@ -27,12 +26,12 @@ const P4 = [[-30, 90], [330, 90], [330, 200], [110, 200], [110, 290], [460, 290]
 
 export const COOP_BOARDS = [
   { id: "bro", players: 2, hp: 0.85, n: "Tvillingbroen", e: "🌉", bg: "#14273f", p1: "#3f5f8c", p2: "#86a9d8", deco: ["🌙", "✨", "🛰️"],
-    info: "To veier og to vennefarger. Start her!", base: [500, 330], paths: [P2, mx(P2)] },
+    info: "To veier inn mot planeten. Start her!", base: [500, 330], paths: [P2, mx(P2)] },
   { id: "klover", players: 3, hp: 1, n: "Trekløveret", e: "☘️", bg: "#15361f", p1: "#4a6b3a", p2: "#9cc47a", deco: ["🌲", "🍄", "🌼"],
-    info: "Tre veier. Hver vei trenger hjelp fra to av dere.", base: [500, 290],
+    info: "Tre veier, og nok å gjøre for alle tre.", base: [500, 290],
     paths: [P3, mx(P3), [[1030, 550], [220, 550], [220, 470], [500, 470], [500, 330]]] },
   { id: "port", players: 4, hp: 1.08, n: "Stjerneporten", e: "🌠", bg: "#2a1440", p1: "#6a3f8c", p2: "#c08fe0", deco: ["☄️", "🌟", "🪐"],
-    info: "Fire veier, én fra hvert hjørne. Hele laget må være med!", base: [500, 320],
+    info: "Fire veier, én fra hvert hjørne. For et stort lag!", base: [500, 320],
     paths: [P4, mx(P4), mx(my(P4)), my(P4)] },
 ];
 
@@ -57,11 +56,8 @@ export function distTo(pi, x, y) {
   return m;
 }
 
-// Monstrene på vei nr. p har skjold i fargene til to naboer på laget: p og p+1.
-export const pathColors = (p, players) => [p, (p + 1) % players];
-
-const SPOTS_PER_COLOR_AND_PATH = 4;
-// Byggeplasser: langs hver vei, annenhver gang i fargene til de to som vokter den.
+export const SPOTS_PER_PATH = 6;
+// Byggeplasser: jevnt fordelt langs hver vei.
 function makeSpots(b, infos) {
   const cands = [];
   for (let y = 70; y <= H - 25; y += 10) for (let x = 40; x <= W - 40; x += 10) {
@@ -75,23 +71,17 @@ function makeSpots(b, infos) {
   };
   for (const c of cands) c.at = along(c);
   const spots = [];
-  const want = SPOTS_PER_COLOR_AND_PATH * 2;
   infos.forEach((info, p) => {
-    const cols = pathColors(p, b.players);
-    for (let k = 0; k < want; k++) {
-      const goal = info.total * (0.1 + 0.78 * k / (want - 1));
+    for (let k = 0; k < SPOTS_PER_PATH; k++) {
+      const goal = info.total * (0.1 + 0.78 * k / (SPOTS_PER_PATH - 1));
       let best = null, score = Infinity;
       for (const c of cands) if (c.p === p && spots.every((s) => Math.hypot(s.x - c.x, s.y - c.y) >= 62)) {
         const d = Math.abs(c.at - goal); if (d < score) { score = d; best = c; }
       }
-      if (best) spots.push({ x: best.x, y: best.y, path: p, color: cols[k % 2] });
+      if (best) spots.push({ x: best.x, y: best.y, path: p });
     }
   });
   return spots;
 }
-// Plassene til hver farge har bokstavene A, B, C …, så man kan bygge fra mobilen mens brettet vises på TV-en.
-for (const b of COOP_BOARDS) {
-  b.infos = b.paths.map(pathInfo);
-  b.spots = makeSpots(b, b.infos);
-  COLORS.forEach((_, c) => b.spots.filter((s) => s.color === c).forEach((s, i) => { s.label = String.fromCharCode(65 + i); }));
-}
+// Plassene er nummerert, så man kan bygge fra mobilen mens brettet vises på TV-en.
+for (const b of COOP_BOARDS) { b.infos = b.paths.map(pathInfo); b.spots = makeSpots(b, b.infos); }

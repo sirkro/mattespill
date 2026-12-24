@@ -32,10 +32,9 @@ export class CoopRoom extends Room {
 
     const g = this.game, on = (type, fn) => this.onMessage(type, (client, msg) => { this.touch(); fn(client.sessionId, msg ?? {}); });
     on("ready", (id, m) => g.setReady(id, m.on === true));
-    on("answer", (id, m) => g.answer(id, m.first === true));
+    on("answer", (id, m) => g.answer(id, String(m.result)));
     on("build", (id, m) => g.build(id, int(m.spot), m.type));
-    on("upgrade", (id, m) => g.upgrade(id, int(m.spot)));
-    on("gift", (id, m) => g.gift(id, String(m.to)));
+    on("upgrade", (id, m) => g.upgrade(id, int(m.spot), int(m.from)));
     on("hold", (id, m) => g.setHolding(id, m.on === true));
     on("again", (id) => { if (["won", "lost"].includes(this.state.phase) && this.state.players.has(id)) g.toLobby(); });
 

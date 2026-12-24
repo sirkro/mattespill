@@ -50,7 +50,7 @@ test("ugyldige koder, brett og meldinger avvises uten at serveren stopper", asyn
   await assert.rejects(c.joinById("0000", {}));
   await assert.rejects(c.create("coop", { board: "x" }));
   const a = quiet(await c.create("coop", { board: 0, name: { evil: 1 }, speed: "9" }));
-  for (const [t, m] of [["build", { spot: {}, type: "__proto__" }], ["gift", null], ["upgrade", "x"], ["ready", 5], ["hold", { on: 1 }]]) a.send(t, m);
+  for (const [t, m] of [["build", { spot: {}, type: "__proto__" }], ["answer", { result: "__proto__" }], ["answer", null], ["upgrade", "x"], ["ready", 5], ["hold", { on: 1 }]]) a.send(t, m);
   await until(() => a.state.players?.size === 1);
   assert.equal([...a.state.players.values()][0].name, "Spiller");
   await a.leave();

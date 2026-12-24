@@ -13,11 +13,18 @@ Samarbeidsbrettene trenger serveren i `server/` (Node og [Colyseus](https://coly
 
 ## Samarbeid
 
-Et brett er laget for et bestemt antall spillere og starter ikke før alle er med. Ingen kan klare det alene:
+Et brett er laget for et bestemt antall spillere og starter ikke før alle er med. Energi, tårn, liv og resultat er felles.
 
-- Hvert monster har skjold i én spillers farge, og bare den spillerens tårn kan knuse det.
-- Energi får man for egne svar, og man kan bare bygge på plasser i sin egen farge. Man kan gi energi til de andre.
-- Bossen tar ikke skade før alle har ladet med riktige svar og holder stjerneknappen inne samtidig i 3 sekunder.
+Ingen kan klare det alene:
+
+- Tårnene biter bare på skjoldene når laget har lagkraft. Den krever at flere har vært i gang de siste 45 sekundene.
+- Bossen tar ikke skade før flere holder stjerneknappen inne samtidig.
+
+Men ingen skal kunne få skylden for et tap:
+
+- Spillet viser aldri hvem som svarte, bygget eller holdt knappen, bare tall for hele laget. Alle får like mye stjernestøv.
+- Å prøve teller, også når svaret er feil. Er dere tre eller fire, klarer laget seg om én faller fra en stund.
+- Når det er få liv igjen, hjelper stjernene laget, og hvert nytt forsøk blir litt lettere.
 
 Den som lager spillet får en kode på fire tall, som de andre skriver inn. For å bruke TV: åpne spillet på TV-en, trykk «Vis samarbeidsbrett på TV» og velg brett. Spillerne skanner QR-koden, og mobilen eller nettbrettet blir kontrolleren.
 

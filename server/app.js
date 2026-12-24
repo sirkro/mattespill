@@ -22,6 +22,7 @@ export function createServer() {
       app.disable("x-powered-by");
       app.get(["/", "/index.html"], (_req, res) => res.sendFile("index.html", { root }));
       app.use("/coop", express.static(path.join(root, "coop"), { index: false }));
+      app.use("/oppgaver", express.static(path.join(root, "oppgaver"), { index: false }));
       app.get("/vendor/:file", (req, res, next) => (Object.hasOwn(vendor, req.params.file) ? res.sendFile(vendor[req.params.file]) : next()));
     },
   });

@@ -111,6 +111,7 @@
   .boards-mini div { background: var(--soft); border-radius: 12px; padding: 10px; }
   .boards-mini div.won { background: #d9f5e5; font-weight: 700; }
 </style>
+<link rel="stylesheet" href="coop/coop.css">
 </head>
 <body>
 <canvas id="stars"></canvas>
@@ -709,24 +710,32 @@ GEN[7] = {
 let cur = { screen: "home", pid: null, round: null, typed: "" };
 
 function render() {
-  const fn = { home: renderHome, menu: renderMenu, round: renderRound, result: renderResult, shop: renderShop, newprofile: renderNewProfile, td: renderTD, tdselect: renderTDSelect, trophies: renderTrophies }[cur.screen];
+  const fn = { home: renderHome, menu: renderMenu, round: renderRound, result: renderResult, shop: renderShop, newprofile: renderNewProfile, td: renderTD, tdselect: renderTDSelect, trophies: renderTrophies, coop: () => window.Coop.render() }[cur.screen];
   $("app").innerHTML = fn();
   $("app").classList.toggle("wide", cur.screen === "td");
   if (cur.screen === "td") tdAfterRender();
+  if (cur.screen === "coop") window.Coop.afterRender();
   window.scrollTo(0, 0);
 }
 function go(screen) { cur.screen = screen; closeModal(); render(); }
 
 /* ---------- Hjem ---------- */
 function renderHome() {
-  let h = `<h1>✨ Stjernebyggerne ✨</h1><p class="sub">Regn, samle stjernestøv og bygg din egen planet!</p><div class="card"><h2>Hvem spiller?</h2>`;
+  const code = window.Coop && window.Coop.invited;
+  let h = `<h1>✨ Stjernebyggerne ✨</h1><p class="sub">${code ? `🤝 Velg hvem du er for å bli med i spill <b>${esc(code)}</b>!` : "Regn, samle stjernestøv og bygg din egen planet!"}</p><div class="card"><h2>Hvem spiller?</h2>`;
   if (!S.profiles.length) h += `<p class="muted">Ingen spillere ennå. Lag den første!</p>`;
   for (const p of S.profiles)
     h += `<button class="profile-btn" onclick="choose('${p.id}')"><span class="av">${p.avatar}</span><span>${esc(p.name)}<small>${p.level}. klasse · ${diffOf(p).n} · ✨ ${p.dust}</small></span></button>`;
   h += `<button class="primary big" onclick="go('newprofile')">+ Ny spiller</button></div>`;
+  if (!code) h += `<div class="center"><button class="ghost" onclick="openCoop(true)">📺 Vis samarbeidsbrett på TV</button></div>`;
   return h;
 }
-function choose(id) { cur.pid = id; go("menu"); }
+function choose(id) { cur.pid = id; if (window.Coop && window.Coop.invited) window.Coop.joinInvited(); else go("menu"); }
+// Samarbeid trenger serveren (coop/client.js), så det virker ikke når filen åpnes rett fra disken.
+function openCoop(tv) {
+  if (window.Coop) return window.Coop.open(tv);
+  openModal(`<h2>🤝 Samarbeid</h2><p>For å spille sammen må spillet åpnes fra nettadressen sin, ikke som en fil.</p><button class="big" onclick="closeModal()">Lukk</button>`);
+}
 
 /* ---------- Ny profil ---------- */
 let newAvatar = AVATARS[0];
@@ -753,7 +762,7 @@ function createProfile() {
   if (!name) { $("np-err").textContent = "Skriv et navn først."; return; }
   const p = { id: "p" + Date.now(), name, avatar: newAvatar, level: newLevel, diff: newDiff, dust: 0, best: 0, rounds: 0,
     today: { date: today(), earned: 0 }, skills: {}, planet: [], history: [] };
-  S.profiles.push(p); save(); newLevel = 3; newDiff = "normal"; cur.pid = p.id; go("menu");
+  S.profiles.push(p); save(); newLevel = 3; newDiff = "normal"; choose(p.id);
 }
 
 /* ---------- Planet ---------- */
@@ -795,6 +804,7 @@ function renderMenu() {
   <div class="card">${true ? `<p class="muted" style="margin:0 0 8px">Vanskelighetsgrad:</p>
     <div class="row" style="margin-bottom:12px">${Object.entries(DIFFS).map(([k, d]) => `<button onclick="menuDiff('${k}')" ${(p.diff || "normal") === k ? 'class="primary"' : ""}>${d.n}</button>`).join("")}</div>` : ""}
     <div class="grid2"><button class="primary big" onclick="startRound('blandet')">🚀 Vanlig runde</button><button class="primary big" onclick="go('tdselect')">🏰 Tårnforsvar</button></div>
+    <button class="primary big" style="margin-top:10px" onclick="openCoop()">🤝 Samarbeid (2–4 spillere)</button>
     <p class="muted" style="margin:14px 0 8px">…eller øv på én ting:</p><div class="skillpick">`;
   for (const s of SKILLS[p.level]) {
     const st = skillState(p, s.k);
@@ -1384,5 +1394,6 @@ document.addEventListener("keydown", (e) => {
 
 render();
 </script>
+<script type="module" src="coop/client.js"></script>
 </body>
 </html>

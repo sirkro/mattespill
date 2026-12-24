@@ -1,0 +1,57 @@
+import test, { after, before } from "node:test";
+import assert from "node:assert/strict";
+import { Client } from "@colyseus/sdk";
+import { createServer } from "./app.js";
+
+const PORT = 18099, url = `http://127.0.0.1:${PORT}`;
+let server;
+before(async () => { server = createServer(); await server.listen(PORT, "127.0.0.1"); });
+after(async () => { await server.gracefullyShutdown(false); });
+
+const until = async (fn) => { for (let i = 0; i < 100; i++) { if (fn()) return; await new Promise((r) => setTimeout(r, 30)); } assert.fail("tok for lang tid: " + fn); };
+const quiet = (r) => { r.onMessage("*", () => {}); return r; };
+
+test("serverer spillet, men ikke serverkoden", async () => {
+  const status = async (p) => (await fetch(url + p)).status;
+  assert.match(await (await fetch(url + "/")).text(), /Stjernebyggerne/);
+  for (const p of ["/coop/client.js", "/coop/boards.js", "/coop/coop.css", "/vendor/colyseus.js", "/vendor/qrcode.js"]) assert.equal(await status(p), 200, p);
+  for (const p of ["/package.json", "/server/room.js", "/coop/..%2fpackage.json", "/vendor/constructor"]) assert.equal(await status(p), 404, p);
+});
+
+test("TV viser brettet uten å telle som spiller, og et fullt lag starter", async () => {
+  const c = new Client(url), tv = quiet(await c.create("coop", { tv: true, board: 0 }));
+  assert.match(tv.roomId, /^\d{4}$/);
+  const a = quiet(await c.joinById(tv.roomId, { name: "Ada", avatar: "🦊" })), b = quiet(await c.joinById(tv.roomId, { name: "Bo", avatar: "🐯" }));
+  await until(() => tv.state.players?.size === 2);
+  assert.equal(tv.state.screens, 1);
+  await assert.rejects(c.joinById(tv.roomId, { name: "Cy" }), /fullt/);
+  tv.send("ready", { on: true }); a.send("ready", { on: true });
+  await new Promise((r) => setTimeout(r, 250)); assert.equal(tv.state.phase, "lobby");
+  b.send("ready", { on: true });
+  await until(() => tv.state.phase === "play" && a.state.phase === "play");
+  await tv.leave(); await until(() => a.state.screens === 0); assert.equal(a.state.phase, "play");
+  await b.leave(); await until(() => a.state.phase === "left");
+  await a.leave();
+});
+
+test("mister en spiller kontakten, tar spillet pause til spilleren er tilbake", async () => {
+  const c = new Client(url), a = quiet(await c.create("coop", { board: 0, name: "Ada" })), b = quiet(await c.joinById(a.roomId, { name: "Bo" }));
+  a.send("ready", { on: true }); b.send("ready", { on: true });
+  await until(() => a.state.phase === "play" && !a.state.paused);
+  const token = b.reconnectionToken; b.reconnection.enabled = false; b.leave(false);
+  await until(() => a.state.paused);
+  const b2 = quiet(await c.reconnect(token));
+  await until(() => !a.state.paused); assert.equal(a.state.players.size, 2); assert.equal(a.state.phase, "play");
+  await b2.leave(); await a.leave();
+});
+
+test("ugyldige koder, brett og meldinger avvises uten at serveren stopper", async () => {
+  const c = new Client(url);
+  await assert.rejects(c.joinById("0000", {}));
+  await assert.rejects(c.create("coop", { board: "x" }));
+  const a = quiet(await c.create("coop", { board: 0, name: { evil: 1 }, speed: "9" }));
+  for (const [t, m] of [["build", { spot: {}, type: "__proto__" }], ["gift", null], ["upgrade", "x"], ["ready", 5], ["hold", { on: 1 }]]) a.send(t, m);
+  await until(() => a.state.players?.size === 1);
+  assert.equal([...a.state.players.values()][0].name, "Spiller");
+  await a.leave();
+});

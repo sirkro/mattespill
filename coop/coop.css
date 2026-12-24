@@ -1,0 +1,39 @@
+.co-code { font-size: 3.4rem; font-weight: 800; letter-spacing: 10px; text-align: center; margin: 4px 0 4px 10px; }
+.co-join { display: flex; gap: 10px; }
+.co-join input { font-size: 1.6rem; letter-spacing: 6px; text-align: center; }
+.co-qr { display: flex; justify-content: center; }
+.co-qr svg { width: 190px; height: 190px; border-radius: 12px; background: #fff; }
+.co-team { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+.co-mate { background: #fff; color: var(--ink); border: 3px solid var(--pc, #ccc); border-radius: 14px; padding: 8px 10px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.co-mate.empty { border-style: dashed; opacity: .75; }
+.co-mate.off { opacity: .5; }
+.co-mate .sym { color: var(--pc); font-size: 1.1rem; -webkit-text-stroke: .5px #231a4a; }
+.co-mate small { width: 100%; font-weight: 400; color: var(--muted); }
+.co-mate button { padding: 5px 10px; font-size: .9rem; }
+#co-board { width: 100%; aspect-ratio: 1000 / 620; border-radius: 16px; display: block; box-shadow: 0 8px 24px rgba(0,0,0,.3); touch-action: manipulation; }
+.co-status { color: #fff; margin: 8px 0; min-height: 1.5em; font-weight: 600; }
+.co-spots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.co-spots button { padding: 8px 4px; border: 3px solid var(--pc); min-height: 60px; }
+.co-spots small { display: block; font-weight: 400; color: var(--muted); }
+#co-power { border: 3px solid var(--accent); text-align: center; }
+#co-power[hidden] { display: none; }
+#co-hold { width: 100%; font-size: 1.4rem; padding: 26px 10px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#co-hold.down { background: var(--good); color: #fff; }
+.co-bar { height: 14px; background: var(--soft); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+.co-bar > div { height: 100%; width: 0; background: var(--good); transition: width .1s linear; }
+.co-pips { font-size: 1.2rem; margin: 6px 0 10px; }
+.co-pad { display: flex; flex-direction: column-reverse; } /* kontroller: oppgaven først, laget under */
+@media (max-width: 600px) { #co-q .keypad button { padding: 9px 0; font-size: 1.4rem; } #co-q .answer-box { min-height: 48px; font-size: 1.7rem; padding: 4px; margin-bottom: 8px; } #co-q .feedback { font-size: 1.1rem; margin-bottom: 4px; } }
+#co-overlay { position: fixed; inset: 0; background: rgba(10,5,30,.72); color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.5rem; font-weight: 700; padding: 24px; z-index: 20; }
+#co-overlay[hidden] { display: none; }
+
+/* TV: hele skjermen er brettet */
+#app.tv { max-width: none; padding: 1.2vh 1.5vw; }
+#app.tv #co-board { width: min(100%, calc(74vh * 1000 / 620)); margin: 0 auto; }
+#app.tv .co-team { grid-template-columns: repeat(4, 1fr); max-width: 1500px; margin: 1vh auto 0; }
+#app.tv .co-mate { font-size: clamp(1rem, 1.5vw, 1.7rem); }
+#app.tv .co-status { font-size: clamp(1.1rem, 1.8vw, 2rem); text-align: center; margin: 0 0 1vh; }
+.co-tvlobby { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; align-items: center; max-width: 1400px; margin: 1vh auto; }
+.co-tvlobby .co-code { font-size: clamp(3rem, min(9vw, 15vh), 9rem); line-height: 1.1; }
+.co-tvlobby .co-qr svg { width: min(34vw, 42vh); height: min(34vw, 42vh); }
+.co-tvlobby p { margin: .4em 0; font-size: clamp(1.1rem, 1.7vw, 2rem); }

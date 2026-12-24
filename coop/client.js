@@ -5,6 +5,7 @@ import { COOP_BOARDS, COLORS, TOWERS, MAX_LVL, W, H, upgradeCost, posAt } from "
 const SAVED = "stjernebyggerne_coop"; // sessionStorage: så man kommer inn igjen etter en oppfriskning
 const WIN_DUST = 60, WAVE_DUST = 10, ANSWER_DUST = 5; // alle på laget får det samme
 
+let wallet = 0; // min egen energi
 let room = null, tv = false, busy = false, error = "";
 let L = null;          // det som bare gjelder meg i dette spillet: oppgave, skrevet svar, stjernestøv
 let seen = {};         // forrige verdier, så vi bare tegner om det som er endret
@@ -53,9 +54,11 @@ function attach(r) {
   remember(); keepAwake();
   r.reconnection.minUptime = 0;
   r.onMessage("fx", (list) => { if (boardVisible()) for (const f of list) fx.push({ f, t: f[0] === "help" ? 3 : f[0] === "power" ? 1.2 : f[0] === "shot" ? 0.14 : 0.4 }); });
+  r.onMessage("wallet", (w) => { wallet = w; if (room === r && cur.screen === "coop" && r.state && r.state.players) sync(); });
+  if (!tv) r.send("wallet");
   r.onStateChange(() => { if (room === r && cur.screen === "coop") sync(); });
   r.onDrop(() => { release(); overlay("📡 Mistet kontakten. Prøver å koble til igjen …"); });
-  r.onReconnect(() => { remember(); overlay(""); });
+  r.onReconnect(() => { remember(); if (!tv) r.send("wallet"); overlay(""); });
   r.onLeave(() => { if (room !== r) return; room = null; forget(); overlay(""); closeModal(); error = "Forbindelsen til spillet ble brutt."; if (cur.screen === "coop") render(); });
   requestAnimationFrame(frame);
 }
@@ -85,7 +88,7 @@ function renderPick() {
   <div class="boards">${COOP_BOARDS.map((b, i) => `<button class="card board" style="background:${b.bg};color:#fff" data-co="create" data-arg="${i}" ${busy ? "disabled" : ""}>
     <span style="font-size:2.6rem">${b.e}</span><b style="font-size:1.25rem">${b.n}</b><b>${"👤".repeat(b.players)} ${b.players} spillere</b><small>${b.info}</small>
     ${p ? `<span class="medals">${Object.keys(DIFFS).map((k) => `<span title="${DIFFS[k].n}" class="${coopWon(p, k, b.id) ? "" : "dim"}">${MEDAL[k]}</span>`).join("")}</span>` : ""}</button>`).join("")}</div>
-  <div class="card"><b>Slik virker det</b><p style="margin:6px 0 0">Energi og tårn er felles, og alle får oppgaver på sitt eget nivå. Når flere er i gang, får laget <b>lagkraft</b>, og da biter tårnene på skjoldene. Det teller å prøve, også når svaret blir feil. Bossen åpner dere ved å holde stjerneknappen inne sammen. Ingen klarer det alene, og dere vinner som ett lag!</p></div>`;
+  <div class="card"><b>Slik virker det</b><p style="margin:6px 0 0">Alle får oppgaver på sitt eget nivå, og hvert svar gir like mye energi til hele laget. Du har din egen pott og bygger det du vil. Når flere er i gang, får laget <b>lagkraft</b>, og da biter tårnene på skjoldene. Det teller å prøve, også når svaret blir feil. Bossen åpner dere ved å holde stjerneknappen inne sammen. Ingen klarer det alene, og dere vinner som ett lag!</p></div>`;
 }
 const coopWon = (p, dk, id) => !!(p.coopWins && p.coopWins[`${p.level}-${dk}-${id}`]);
 
@@ -152,7 +155,7 @@ function sync() {
   if (seen.visible !== boardVisible()) return render();
   const team = mates().map(([id, p]) => [id, p.name, p.avatar, p.color, p.ready, p.connected]);
   if (changed("team", [team, phase])) teamPanel();
-  if (changed("status", [phase, s.wave, s.active, s.countdown, s.need, s.open > 0, s.lives, s.players.size, s.link, s.full, tv && s.energy, tv && s.charge, tv && s.holders])) statusLine();
+  if (changed("status", [phase, s.wave, s.active, s.countdown, s.need, s.open > 0, s.lives, s.players.size, s.link, s.full, tv && s.charge, tv && s.holders])) statusLine();
   if (phase === "lobby") return;
   if (changed("paused", [s.paused, phase])) overlay(s.paused && phase === "play" ? "⏸️ Pause. Spillet fortsetter så snart laget er samlet igjen." : "");
   if (tv) return;
@@ -160,7 +163,7 @@ function sync() {
   seen.activeWave = s.active;
   if (L && s.correct > L.teamCorrect) { reward((s.correct - L.teamCorrect) * ANSWER_DUST); L.teamCorrect = s.correct; }
   const towers = board().spots.map((_, i) => { const t = s.towers.get(String(i)); return t ? [t.type, t.lvl] : 0; });
-  if (changed("own", [s.energy, towers])) { $("co-en").textContent = "⚡ " + s.energy; spotButtons(); if (menuSpot !== null) spotMenu(menuSpot); }
+  if (changed("own", [wallet, towers])) { $("co-en").textContent = "⚡ " + wallet; spotButtons(); if (menuSpot !== null) spotMenu(menuSpot); }
   powerPanel();
 }
 
@@ -183,7 +186,7 @@ function statusLine() {
     el.textContent = miss > 0 ? `Mangler ${miss} ${miss === 1 ? "spiller" : "spillere"}. Brettet er laget for ${b.players}.` : "Alle er her! Trykk «Jeg er klar» på hver skjerm.";
     return;
   }
-  const lives = `❤️ ${s.lives} · Bølge ${s.wave}/5${tv ? ` · ⚡ ${s.energy}` : ""} · `;
+  const lives = `❤️ ${s.lives} · Bølge ${s.wave}/5 · `;
   const link = s.full ? `🌟 Lagkraft ${s.link} s, og tårnene skyter ekstra fort!` : s.link ? `🤝 Lagkraft ${s.link} s` : "🤝 Løs noen oppgaver sammen, så får tårnene lagkraft!";
   el.textContent = s.phase === "won" ? "🏆 Laget vant!" : s.phase === "lost" ? "💫 Monstrene vant denne gangen." : s.phase === "left" ? "👋 Spillet er over."
     : lives + (s.open > 0 ? "🌟 Bossen er åpen! Alle tårn skyter!" : s.need ? `🐲 Boss! ${powerText()}` : s.active ? link : `Neste bølge om ${s.countdown} s. ${link}`);
@@ -224,7 +227,7 @@ function check(ok) {
     room.send("answer", { result: first ? "first" : "hint" });
     const m = L.q.lower ? null : updSkill(p, L.skill, first, false);
     if (m) { L.mastered.push(m); p.dust += 50; }
-    L.fb = `Riktig! +${first ? 15 : 10} ⚡ til laget`; L.fbClass = "good";
+    L.fb = "Riktig! ⚡ til hele laget"; L.fbClass = "good";
     nextQ();
   } else if (first) {
     room.send("answer", { result: "try" });
@@ -232,7 +235,7 @@ function check(ok) {
     L.fb = "Nesten! Se på hintet og prøv igjen."; L.fbClass = "bad";
   } else {
     room.send("answer", { result: "effort" });
-    L.fb = `Godt forsøkt! +4 ⚡ til laget. Svaret var ${esc(typeof L.q.ans === "number" ? num(L.q.ans) : L.q.ans)}. Ny oppgave!`; L.fbClass = "bad"; nextQ();
+    L.fb = `Godt forsøkt! Litt ⚡ til hele laget. Svaret var ${esc(typeof L.q.ans === "number" ? num(L.q.ans) : L.q.ans)}. Ny oppgave!`; L.fbClass = "bad"; nextQ();
   }
   save(); questionPanel();
 }
@@ -247,12 +250,12 @@ function spotButtons() {
 function spotMenu(i) {
   if (st().phase !== "play") return;
   menuSpot = i;
-  const t = st().towers.get(String(i)), en = st().energy;
+  const t = st().towers.get(String(i)), en = wallet;
   const close = '<button class="big" style="margin-top:10px" data-co="close">Lukk</button>';
-  if (!t) openModal(`<h2>Bygg på plass ${i + 1}</h2><p>Laget har ⚡ ${en}. Spillet går videre mens du velger.</p>
+  if (!t) openModal(`<h2>Bygg på plass ${i + 1}</h2><p>Du har ⚡ ${en}. Spillet går videre mens du velger.</p>
     <div class="shop">${Object.entries(TOWERS).map(([k, d]) => `<button data-co="build" data-arg="${k}" ${en < d.c ? "disabled" : ""}><span class="em">${d.e}</span>${d.n}<small>⚡ ${d.c}<br>${d.info}</small></button>`).join("")}</div>${close}`);
   else { const d = TOWERS[t.type], cost = upgradeCost(t.type, t.lvl);
-    openModal(`<h2>${d.e} ${d.n} ${"★".repeat(t.lvl)} (plass ${i + 1})</h2>${t.lvl < MAX_LVL ? `<p>Laget har ⚡ ${en}. Neste nivå er sterkere og når lenger.</p><button class="primary big" data-co="upgrade" data-arg="${t.lvl}" ${en < cost ? "disabled" : ""}>Oppgrader for ⚡ ${cost}</button>` : "<p>Dette tårnet er på høyeste nivå! 🌟</p>"}${close}`); }
+    openModal(`<h2>${d.e} ${d.n} ${"★".repeat(t.lvl)} (plass ${i + 1})</h2>${t.lvl < MAX_LVL ? `<p>Du har ⚡ ${en}. Neste nivå er sterkere og når lenger.</p><button class="primary big" data-co="upgrade" data-arg="${t.lvl}" ${en < cost ? "disabled" : ""}>Oppgrader for ⚡ ${cost}</button>` : "<p>Dette tårnet er på høyeste nivå! 🌟</p>"}${close}`); }
   const card = document.querySelector("#modal .card"); if (card && seen.menu === i) card.classList.remove("pop");
   seen.menu = i;
 }

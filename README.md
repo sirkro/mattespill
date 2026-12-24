@@ -13,7 +13,7 @@ Samarbeidsbrettene trenger serveren i `server/` (Node og [Colyseus](https://coly
 
 ## Samarbeid
 
-Et brett er laget for et bestemt antall spillere og starter ikke før alle er med. Energi, tårn, liv og resultat er felles.
+Et brett er laget for et bestemt antall spillere og starter ikke før alle er med. Tårn, liv og resultat er felles. Hvert svar gir like mye energi til alle, men hver spiller har sin egen pott, som ingen andre ser eller kan bruke av.
 
 Ingen kan klare det alene:
 

@@ -17,7 +17,7 @@ export const CoopState = schema({
   board: t.uint8(), phase: t.string(), // lobby | play | won | lost | left
   paused: t.boolean(), screens: t.uint8(), // screens = antall TV-visninger
   lives: t.uint8(), wave: t.uint8(), active: t.boolean(), countdown: t.uint8(),
-  energy: t.uint16(), correct: t.uint16(),   // felles for laget
+  correct: t.uint16(),   // felles for laget
   link: t.uint8(),       // sekunder igjen av lagkraften, som gjør at tårnene biter på skjoldene
   full: t.boolean(),     // hele laget er i gang: tårnene skyter raskere
   boost: t.uint8(),      // ekstra hjelp etter tidligere forsøk (0–3)

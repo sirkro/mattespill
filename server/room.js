@@ -38,12 +38,23 @@ export class CoopRoom extends Room {
     on("hold", (id, m) => g.setHolding(id, m.on === true));
     on("again", (id) => { if (["won", "lost"].includes(this.state.phase) && this.state.players.has(id)) g.toLobby(); });
 
+    // Hver spiller får bare vite sin egen pott. «wallet» ber om den på nytt, etter (gjen)tilkobling.
+    const sent = new Map();
+    on("wallet", (id) => sent.delete(id));
+
     this.touch();
     this.setTimestep((ms) => {
       g.tick(Math.min(ms, 200) / 1000);
       if (Date.now() - this.lastSeen > IDLE_MINUTES * 60000) this.disconnect();
     }, 50);
-    this.clock.setInterval(() => { if (g.fx.length) { this.broadcast("fx", g.fx); g.fx = []; } }, 100);
+    this.clock.setInterval(() => {
+      if (g.fx.length) { this.broadcast("fx", g.fx); g.fx = []; }
+      for (const c of this.clients) {
+        if (!this.state.players.has(c.sessionId)) continue;
+        const w = g.walletOf(c.sessionId);
+        if (sent.get(c.sessionId) !== w) { sent.set(c.sessionId, w); c.send("wallet", w); }
+      }
+    }, 100);
   }
   touch() { this.lastSeen = Date.now(); }
 

@@ -45,6 +45,17 @@ test("mister en spiller kontakten, tar spillet pause til spilleren er tilbake", 
   await b2.leave(); await a.leave();
 });
 
+test("hver spiller får bare vite sin egen pott", async () => {
+  const c = new Client(url), a = await c.create("coop", { board: 0, name: "Ada" }), b = await c.joinById(a.roomId, { name: "Bo" }), got = { a: [], b: [] };
+  a.onMessage("wallet", (w) => got.a.push(w)); b.onMessage("wallet", (w) => got.b.push(w)); a.send("wallet"); b.send("wallet");
+  await until(() => got.a.at(-1) === 50 && got.b.at(-1) === 50);
+  a.send("ready", { on: true }); b.send("ready", { on: true }); await until(() => a.state.phase === "play");
+  a.send("build", { spot: 0, type: "laser" });
+  await until(() => got.a.at(-1) === 25 && b.state.towers.size === 1);
+  assert.equal(got.b.at(-1), 50); assert.ok(!JSON.stringify(b.state.toJSON()).includes("wallet"));
+  await a.leave(); await b.leave();
+});
+
 test("ugyldige koder, brett og meldinger avvises uten at serveren stopper", async () => {
   const c = new Client(url);
   await assert.rejects(c.joinById("0000", {}));

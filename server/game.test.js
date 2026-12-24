@@ -71,13 +71,20 @@ test("tilstanden som sendes ut, avslører ikke hvem som gjorde hva", () => {
   assert.deepEqual(Object.keys(g.state.toJSON().towers[0]).sort(), ["lvl", "type"]);
 });
 
-test("energi og tårn er felles, og innsats gir energi også når svaret er feil", () => {
-  const g = started(); assert.equal(g.state.energy, 100);
-  g.time = 1; g.answer("p0", "effort"); assert.equal(g.state.energy, 104); assert.equal(g.state.correct, 0);
+test("energien deles likt i egne potter, og innsats gir energi også når svaret er feil", () => {
+  const g = started(); assert.equal(g.walletOf("p0"), 50);
+  g.time = 1; g.answer("p0", "effort"); assert.equal(g.walletOf("p0"), 52); assert.equal(g.walletOf("p1"), 52); assert.equal(g.state.correct, 0);
   g.build("p0", 0, "constructor"); assert.equal(g.state.towers.size, 0);
-  g.build("p0", 0, "laser"); assert.equal(g.state.energy, 79);
-  g.upgrade("p1", 0, 1); g.upgrade("p0", 0, 1);
-  assert.equal(g.state.towers.get("0").lvl, 2, "samtidige trykk gir bare ett nivå"); assert.equal(g.state.energy, 29);
+  g.build("p0", 0, "laser"); assert.equal(g.walletOf("p0"), 27); assert.equal(g.walletOf("p1"), 52, "ingen bruker av andres pott");
+  g.build("p0", 1, "rakett"); assert.equal(g.state.towers.size, 1);
+  g.upgrade("p1", 0, 1); g.upgrade("p1", 0, 1);
+  assert.equal(g.state.towers.get("0").lvl, 2, "samtidige trykk gir bare ett nivå"); assert.equal(g.walletOf("p1"), 2);
+});
+
+test("full pott renner over til de andre, og den som går, etterlater sin til laget", () => {
+  const g = started(1), w = (i) => g.walletOf("p" + i), p = (i) => g.state.players.get("p" + i);
+  p(0).wallet = 145; g.share(30); assert.deepEqual([w(0), w(1), w(2)], [150, 62, 62]);
+  g.removePlayer("p0"); assert.deepEqual([w(1), w(2)], [137, 137]);
 });
 
 test("lagkraften krever flere, varer en stund, og feil svar teller", () => {
@@ -104,10 +111,10 @@ test("stjernene hjelper én gang når det er få liv igjen, og et tap gjør nest
   const g = started(); g.state.active = true; g.state.lives = 5;
   const leak = () => { g.spawn({ type: "👾", hp: 1, shield: 0, sp: 1, r: 10, path: 0 }); g.en.at(-1).s.dist = 1e6; g.tick(0.05); };
   g.queue = [{ type: "👾", hp: 1, shield: 0, sp: 0.001, r: 10, path: 0 }]; g.spawnT = 1e9;
-  const before = g.state.energy; leak(); assert.equal(g.state.energy, before + 50); leak(); assert.equal(g.state.energy, before + 50);
+  const before = g.walletOf("p0"); leak(); assert.equal(g.walletOf("p0"), before + 25); leak(); assert.equal(g.walletOf("p0"), before + 25);
   for (let i = 0; i < 3; i++) leak();
   assert.equal(g.state.phase, "lost"); assert.equal(g.state.boost, 1);
-  g.toLobby(); assert.equal(g.state.energy, 140);
+  g.toLobby(); assert.equal(g.walletOf("p0"), 70);
 });
 
 test("to spillere tar pause ved brudd, større lag spiller videre", () => {

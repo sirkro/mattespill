@@ -1,6 +1,7 @@
 // Reglene for samarbeidsbrettene. Serveren bestemmer alt; nettleseren viser bare tilstanden.
 //
-// Alt er felles: energi, tårn, liv, lading og resultat. Ingen kan se hvem som gjorde hva.
+// Tårn, liv, lading og resultat er felles, og ingen kan se hvem som gjorde hva.
+// Energien deles likt i egne potter: alle får like mye uansett hvem som svarte, og ingen kan bruke opp for andre.
 //
 // Ingen klarer et brett alene:
 //  1. Tårnene biter bare på skjoldene når laget har lagkraft, og den krever at flere er i gang.
@@ -9,7 +10,7 @@
 //  3. Å prøve teller som å være i gang, også når svaret er feil.
 //  4. Er dere tre eller fire, holder det at alle unntatt én er med (se quorum).
 //  5. Stjernene hjelper når det er få liv igjen, og hvert nytt forsøk blir litt lettere.
-import { COOP_BOARDS, TOWERS, MAX_LVL, upgradeCost, posAt } from "../coop/boards.js";
+import { COOP_BOARDS, TOWERS, MAX_LVL, WALLET_MAX, upgradeCost, posAt } from "../coop/boards.js";
 import { CoopState, Player, Enemy, Tower } from "./state.js";
 
 export const WAVES = 5;
@@ -17,7 +18,7 @@ export const LIVES = 10;
 export const HOLD_SECONDS = 3;
 export const OPEN_SECONDS = 12;
 export const LINK_SECONDS = 45;
-const START_ENERGY = 50; // per spiller på brettet
+const START_ENERGY = 50; // til hver spiller
 const ENERGY = { first: 15, hint: 10, effort: 4, try: 0 }; // effort = feil to ganger, try = første feil
 const FULL_TEAM_RATE = 1.2;
 const HELP_LIVES = 4, HELP_SECONDS = 12;
@@ -44,13 +45,12 @@ export class Game {
     s.phase = "lobby"; s.paused = false; s.lives = LIVES; s.wave = 0; s.active = false; s.countdown = 0;
     s.need = 0; s.charge = 0; s.hold = 0; s.holders = 0; s.holdNeed = 0; s.open = 0;
     s.link = 0; s.full = false; s.correct = 0;
-    s.energy = this.board.players * (START_ENERGY + 20 * s.boost);
     this.helped = false; this.helpT = 0;
     s.enemies.clear(); s.towers.clear();
     this.en = []; this.tw = []; this.queue = []; this.spawnT = 0; this.nextId = 1; this.cd = FIRST_COUNTDOWN;
     for (const p of s.players.values()) this.resetPlayer(p);
   }
-  resetPlayer(p) { p.ready = false; p.holding = false; p.lastAnswer = -1e9; p.lastActive = -1e9; }
+  resetPlayer(p) { p.ready = false; p.wallet = START_ENERGY + 20 * this.state.boost; p.holding = false; p.lastAnswer = -1e9; p.lastActive = -1e9; }
 
   addPlayer(id, { name, avatar, speed }) {
     const used = [...this.state.players.values()].map((p) => p.color);
@@ -63,8 +63,10 @@ export class Game {
     return p;
   }
   removePlayer(id) {
+    const left = this.state.players.get(id)?.wallet ?? 0;
     this.state.players.delete(id); this.speeds.delete(id);
     this.updatePaused();
+    this.share(left);
     if (this.state.phase === "play" && this.state.players.size < 2) this.state.phase = "left";
   }
   setConnected(id, on) {
@@ -94,22 +96,34 @@ export class Game {
 
   get playing() { return this.state.phase === "play" && !this.state.paused; }
 
+  // Deler energi likt på laget. Er en pott full, går resten til de andre, så ingenting blir liggende.
+  // wallet er ikke med i tilstanden som sendes ut; hver spiller får bare vite sin egen (se room.js).
+  share(amount) {
+    let open = [...this.state.players.values()].filter((p) => p.wallet < WALLET_MAX);
+    while (amount > 0.001 && open.length) {
+      const each = amount / open.length;
+      for (const p of open) { const add = Math.min(each, WALLET_MAX - p.wallet); p.wallet += add; amount -= add; }
+      open = open.filter((p) => p.wallet < WALLET_MAX);
+    }
+  }
+  walletOf(id) { return Math.floor((this.state.players.get(id)?.wallet ?? 0) + 0.001); }
+
   // Alt man bidrar med holder lagkraften oppe, ikke bare riktige svar.
   touch(p) { p.lastActive = this.time; }
   answer(id, result) {
     const s = this.state, p = s.players.get(id);
     if (!p || !this.playing || !Object.hasOwn(ENERGY, result) || (this.time - p.lastAnswer) * 1000 < MIN_ANSWER_MS) return;
     p.lastAnswer = this.time; this.touch(p);
-    s.energy += ENERGY[result];
+    this.share(ENERGY[result]);
     if (result !== "first" && result !== "hint") return;
     s.correct++;
     if (s.need && !s.open && s.charge < s.need) s.charge++;
   }
   build(id, spot, type) {
     const st = this.state, p = st.players.get(id), s = this.board.spots[spot], def = Object.hasOwn(TOWERS, type) ? TOWERS[type] : null;
-    if (!p || !this.playing || !s || !def || st.energy < def.c || st.towers.has(String(spot))) return;
+    if (!p || !this.playing || !s || !def || this.walletOf(id) < def.c || st.towers.has(String(spot))) return;
     this.touch(p);
-    st.energy -= def.c;
+    p.wallet -= def.c;
     const t = new Tower(); t.type = type; t.lvl = 1;
     st.towers.set(String(spot), t);
     this.tw.push({ s: t, spot, x: s.x, y: s.y, cd: 0 });
@@ -119,9 +133,9 @@ export class Game {
     // from: nivået spilleren så, så to som trykker samtidig ikke betaler for to nivåer
     if (!p || !this.playing || !t || t.s.lvl !== from || t.s.lvl >= MAX_LVL) return;
     const cost = upgradeCost(t.s.type, t.s.lvl);
-    if (st.energy < cost) return;
+    if (this.walletOf(id) < cost) return;
     this.touch(p);
-    st.energy -= cost; t.s.lvl++;
+    p.wallet -= cost; t.s.lvl++;
   }
   setHolding(id, on) {
     const p = this.state.players.get(id);
@@ -212,7 +226,7 @@ export class Game {
       }
     }
     if (s.lives > 0 && s.lives <= HELP_LIVES && !this.helped) {
-      this.helped = true; this.helpT = HELP_SECONDS; s.energy += 25 * this.board.players; this.fx.push(["help"]);
+      this.helped = true; this.helpT = HELP_SECONDS; this.share(25 * s.players.size); this.fx.push(["help"]);
     }
   }
 
@@ -252,7 +266,7 @@ export class Game {
       e.gone = true;
       const [x, y] = posAt(this.board.infos[e.s.path], e.s.dist);
       this.fx.push(["pop", Math.round(x), Math.round(y)]);
-      s.energy += e.s.boss ? 20 * this.board.players : 2;
+      this.share(e.s.boss ? 20 * s.players.size : 2);
     }
     for (const e of this.en) if (e.gone) {
       s.enemies.delete(e.id);

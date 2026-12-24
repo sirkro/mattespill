@@ -15,6 +15,7 @@ export const TOWERS = {
   rakett: { e: "🚀", n: "Rakett", c: 50, dmg: 28, rate: 1.6,  range: 155, col: "#ff7a93", info: "Treffer flere på en gang" },
 };
 export const MAX_LVL = 3;
+export const WALLET_MAX = 150; // nok til den dyreste oppgraderingen
 export const upgradeCost = (type, lvl) => TOWERS[type].c * (lvl + 1);
 
 const mx = (p) => p.map(([x, y]) => [W - x, y]);

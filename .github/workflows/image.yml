@@ -1,7 +1,7 @@
 # Builds the game into an image at ghcr.io/sirkro/mattespill.
 # Every run starts the image and tests it (test/smoke.sh) before anything is published.
 # Runs on every pull request and push to main, and weekly without cache to pick up Alpine security fixes.
-# New nginx versions come as pull requests from Renovate, since the base image is pinned by digest.
+# New Node versions come as pull requests from Renovate, since the base image is pinned by digest.
 # The homelab repo deploys it (stacks/docker3-portainer/mattespill); Renovate there picks up new digests.
 name: image
 

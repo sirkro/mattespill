@@ -1,2 +1,6 @@
 *
 !index.html
+!package.json
+!package-lock.json
+!coop
+!server

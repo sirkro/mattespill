@@ -33,6 +33,10 @@ done
 cmp -s "$body" "$root/index.html" || fail "front page is not index.html"
 echo "ok: front page answers 200 with index.html"
 
+room=$(curl -s --max-time 3 -X POST -H 'content-type: application/json' -d '{"board":0}' "${url}matchmake/create/coop") || true
+[[ "$room" == *'"roomId"'* ]] || fail "could not create a multiplayer room: $room"
+echo "ok: multiplayer server creates rooms"
+
 health=""
 for _ in $(seq 30); do
   health=$(docker inspect -f '{{.State.Health.Status}}' "$id")

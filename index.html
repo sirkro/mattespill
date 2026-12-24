@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Stjernebyggerne – mattespill</title>
+<title>Stjernebyggerne</title>
 <style>
   :root {
     --bg1: #1b1446; --bg2: #3a1f6e; --card: #ffffff; --ink: #231a4a;
@@ -60,6 +60,8 @@
   .keypad .ok { grid-column: span 3; background: var(--accent); color: #3a2500; }
   .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .choices button { font-size: 1.3rem; padding: 18px 10px; }
+  .choices { overflow-wrap: anywhere; }
+  .say { display: block; margin: 0 auto 12px; }
   .hint { background: #fff4d6; border-left: 6px solid var(--accent); padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
   .feedback { text-align: center; font-size: 1.4rem; font-weight: 700; min-height: 1.8rem; margin-bottom: 8px; }
   .feedback.good { color: var(--good); }
@@ -118,10 +120,12 @@
 <div id="app"></div>
 <div id="modal"></div>
 
+<script src="oppgaver/norsk.js"></script>
+<script src="oppgaver/engelsk.js"></script>
 <script>
 "use strict";
 /* =========================================================
-   Stjernebyggerne – et mattespill for 3. og 5. klasse
+   Stjernebyggerne – matte, norsk og engelsk for 1.–7. klasse
    Alt lagres lokalt i nettleseren (localStorage).
    ========================================================= */
 
@@ -179,6 +183,7 @@ function oppstilling(a, op, b) {
   return `<div class="opp">${esc(a2.padStart(w))}\n${esc(op + b2.padStart(w - 1))}\n<span class="opp-res">${esc("?".padStart(w))}</span></div>`;
 }
 function hintFig(q) {
+  if (q.sayHint) return sayBtn(q.sayHint);
   if (q.opp) return oppstilling(...q.opp);
   const m = /^([\d,]+) ([+−]) ([\d,]+)( =)?$/.exec(q.text);
   if (!m || Number(m[1].replace(",", ".")) < 10 && Number(m[3].replace(",", ".")) < 10) return "";
@@ -186,9 +191,10 @@ function hintFig(q) {
 }
 function makeQ(p, key, d) {
   const df = diffOf(p);
+  const { skills, gen } = subjectOf(p);
   let q;
-  if (df.lower && p.level > 1 && Math.random() < df.lower) { q = GEN[p.level - 1][pick(SKILLS[p.level - 1]).k](1); q.lower = true; }
-  else q = GEN[p.level][key](d);
+  if (df.lower && p.level > 1 && Math.random() < df.lower) { q = gen[p.level - 1][pick(skills[p.level - 1]).k](1); q.lower = true; }
+  else q = gen[p.level][key](d);
   return df.choices ? toChoices(q) : q;
 }
 // Gjør en tasteoppgave om til fire svaralternativer (brukes på «Lett»).
@@ -227,7 +233,7 @@ function frac(a, b) { return a + "/" + b; }
 
 function profile() { return S.profiles.find((p) => p.id === cur.pid); }
 function skillState(p, key) {
-  const k = p.level + "-" + key;
+  const s = subjectKey(p), k = (s === "matte" ? "" : s + "-") + p.level + "-" + key; // matte uten forstavelse, slik gamle lagringer har det
   const [lo, hi] = diffOf(p).range;
   if (!p.skills[k]) p.skills[k] = { d: lo, up: 0, down: 0, right: 0, wrong: 0, d3: 0, mastered: false };
   const st = p.skills[k];
@@ -286,6 +292,19 @@ function rectSvg(w, h, labelW, labelH) {
     <text x="38" y="${20 + H / 2 + 6}" text-anchor="end" font-size="18" font-weight="700" fill="#231a4a">${labelH}</text>
   </svg>`;
 }
+// Tilfeldig rad, men ikke en av dem som nettopp er brukt
+const recent = new WeakMap();
+function fresh(list) {
+  const used = recent.get(list) || [], it = pick(list.filter((x) => !used.includes(x)));
+  recent.set(list, [it, ...used].slice(0, Math.floor(list.length / 2)));
+  return it;
+}
+function mcQ(text, ans, wrong, hint, extra) { return { kind: "mc", small: true, text, ans, choices: mcFrom(ans, wrong), hint, ...extra }; }
+function wordFig(e) { return `<div style="font-size:5rem;line-height:1.2">${e}</div>`; }
+const choiceCols = (q) => (q.wide ? 'style="grid-template-columns:1fr"' : q.choices.length === 3 ? 'style="grid-template-columns:1fr 1fr 1fr"' : "");
+// Engelsk opplesing med stemmene som finnes på enheten
+function sayBtn(t) { return t && window.speechSynthesis ? `<button type="button" class="say" data-say="${esc(t)}" onclick="speak(this.dataset.say)">🔊 Hør på engelsk</button>` : ""; }
+function speak(t) { const u = new SpeechSynthesisUtterance(t); u.lang = "en-GB"; u.rate = 0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); }
 function mcFrom(correct, distractors) {
   const set = [correct];
   for (const d of distractors) if (set.length < 4 && !set.includes(d)) set.push(d);
@@ -704,6 +723,20 @@ GEN[7] = {
   },
 };
 
+/* ---------- Fag ---------- */
+const SUBJECTS = {
+  matte: { n: "Matte", e: "🔢", skills: SKILLS, gen: GEN },
+  norsk: { n: "Norsk", e: "📚", skills: NORSK.skills, gen: NORSK.gen },
+  engelsk: { n: "Engelsk", e: "💬", skills: ENGELSK.skills, gen: ENGELSK.gen },
+};
+function subjectKey(p) { return SUBJECTS[p.subject] ? p.subject : "matte"; }
+function subjectOf(p) { return SUBJECTS[subjectKey(p)]; }
+function skillsOf(p) { return subjectOf(p).skills[p.level]; }
+function setSubject(k) { profile().subject = k; save(); render(); }
+function subjectPicker(p) {
+  return `<p class="muted" style="margin:0 0 8px">Fag:</p><div class="row" style="margin-bottom:12px">${Object.entries(SUBJECTS).map(([k, s]) => `<button style="padding:12px 6px" onclick="setSubject('${k}')" ${subjectKey(p) === k ? 'class="primary"' : ""}>${s.e} ${s.n}</button>`).join("")}</div>`;
+}
+
 /* =========================================================
    Skjermer
    ========================================================= */
@@ -722,7 +755,7 @@ function go(screen) { cur.screen = screen; closeModal(); render(); }
 /* ---------- Hjem ---------- */
 function renderHome() {
   const code = window.Coop && window.Coop.invited;
-  let h = `<h1>✨ Stjernebyggerne ✨</h1><p class="sub">${code ? `🤝 Velg hvem du er for å bli med i spill <b>${esc(code)}</b>!` : "Regn, samle stjernestøv og bygg din egen planet!"}</p><div class="card"><h2>Hvem spiller?</h2>`;
+  let h = `<h1>✨ Stjernebyggerne ✨</h1><p class="sub">${code ? `🤝 Velg hvem du er for å bli med i spill <b>${esc(code)}</b>!` : "Løs oppgaver, samle stjernestøv og bygg din egen planet!"}</p><div class="card"><h2>Hvem spiller?</h2>`;
   if (!S.profiles.length) h += `<p class="muted">Ingen spillere ennå. Lag den første!</p>`;
   for (const p of S.profiles)
     h += `<button class="profile-btn" onclick="choose('${p.id}')"><span class="av">${p.avatar}</span><span>${esc(p.name)}<small>${p.level}. klasse · ${diffOf(p).n} · ✨ ${p.dust}</small></span></button>`;
@@ -793,20 +826,20 @@ function planetSvg(p, size) {
 /* ---------- Meny ---------- */
 function renderMenu() {
   const p = profile();
-  const mastered = SKILLS[p.level].filter((s) => skillState(p, s.k).mastered).length;
+  const mastered = skillsOf(p).filter((s) => skillState(p, s.k).mastered).length;
   let h = `<div class="topbar"><button class="ghost" onclick="go('home')">← Bytt spiller</button><span class="pill">${p.avatar} ${esc(p.name)} · ${p.level}. klasse · ${diffOf(p).n}</span></div>
   <div class="card center"><div class="planet-wrap">${planetSvg(p, 260)}</div>
     <div class="stats" style="margin-top:10px">
       <div class="stat"><b>✨ ${p.dust}</b><span>stjernestøv</span></div>
-      <div class="stat"><b>🏅 ${mastered}/${SKILLS[p.level].length}</b><span>mestret</span></div>
+      <div class="stat"><b>🏅 ${mastered}/${skillsOf(p).length}</b><span>mestret</span></div>
     </div>
   </div>
-  <div class="card">${true ? `<p class="muted" style="margin:0 0 8px">Vanskelighetsgrad:</p>
+  <div class="card">${subjectPicker(p)}${true ? `<p class="muted" style="margin:0 0 8px">Vanskelighetsgrad:</p>
     <div class="row" style="margin-bottom:12px">${Object.entries(DIFFS).map(([k, d]) => `<button onclick="menuDiff('${k}')" ${(p.diff || "normal") === k ? 'class="primary"' : ""}>${d.n}</button>`).join("")}</div>` : ""}
     <div class="grid2"><button class="primary big" onclick="startRound('blandet')">🚀 Vanlig runde</button><button class="primary big" onclick="go('tdselect')">🏰 Tårnforsvar</button></div>
     <button class="primary big" style="margin-top:10px" onclick="openCoop()">🤝 Samarbeid (2–4 spillere)</button>
     <p class="muted" style="margin:14px 0 8px">…eller øv på én ting:</p><div class="skillpick">`;
-  for (const s of SKILLS[p.level]) {
+  for (const s of skillsOf(p)) {
     const st = skillState(p, s.k);
     h += `<button onclick="startRound('${s.k}')">${st.mastered ? "🏅 " : ""}${s.n}<span class="lvl">Nivå ${"⭐".repeat(st.d)}</span></button>`;
   }
@@ -820,7 +853,7 @@ function menuDiff(k) { const p = profile(); p.diff = k; save(); render(); }
 function chooseSkill(p, mode) {
   if (mode !== "blandet") return mode;
   // Vekt ferdigheter som ikke er mestret høyere
-  const list = SKILLS[p.level].flatMap((s) => (skillState(p, s.k).mastered ? [s.k] : [s.k, s.k, s.k]));
+  const list = skillsOf(p).flatMap((s) => (skillState(p, s.k).mastered ? [s.k] : [s.k, s.k, s.k]));
   return pick(list);
 }
 function startRound(mode) {
@@ -834,7 +867,7 @@ function nextQuestion() {
   r.boss = r.n === QUESTIONS_PER_ROUND + 1;
   r.skill = chooseSkill(p, r.mode);
   const st = skillState(p, r.skill);
-  r.q = r.boss ? (diffOf(p).choices ? toChoices : (x) => x)(GEN[p.level][r.skill](diffOf(p).range[1])) : makeQ(p, r.skill, st.d);
+  r.q = r.boss ? (diffOf(p).choices ? toChoices : (x) => x)(subjectOf(p).gen[p.level][r.skill](diffOf(p).range[1])) : makeQ(p, r.skill, st.d);
   r.tries = 0; r.locked = false; r.feedback = ""; r.fbClass = ""; r.showHint = false;
   cur.typed = "";
 }
@@ -846,7 +879,7 @@ function renderRound() {
   <div class="card ${r.boss ? "boss" : ""}" id="qcard">`;
   if (r.boss) h += `<div class="boss-title">🐉 BOSS-OPPGAVE! Klarer du denne, får du 30 stjernestøv!</div>`;
   if (q.figure) h += `<div class="figure">${q.figure}</div>`;
-  h += `<div class="question ${q.small ? "small" : ""}">${esc(q.text)}${q.kind === "num" && !q.small && !q.noEq ? " =" : ""}</div>`;
+  h += `<div class="question ${q.small ? "small" : ""}">${esc(q.text)}${q.kind === "num" && !q.small && !q.noEq ? " =" : ""}</div>${sayBtn(q.say)}`;
   if (r.showHint) h += `<div class="hint">💡 ${esc(q.hint)}${hintFig(q)}</div>`;
   h += `<div class="feedback ${r.fbClass}" id="fb">${r.feedback}</div>`;
   if (q.kind === "num") {
@@ -855,7 +888,7 @@ function renderRound() {
       h += `<button onclick="key('${k}')" ${r.locked ? "disabled" : ""}>${k}</button>`;
     h += `<button class="ok" onclick="submitNum()" ${r.locked ? "disabled" : ""}>OK</button></div>`;
   } else {
-    h += `<div class="choices" ${q.choices.length === 3 ? 'style="grid-template-columns:1fr 1fr 1fr"' : ""}>${q.choices.map((c, i) => `<button id="ch${i}" onclick="submitMc(${i})" ${r.locked ? "disabled" : ""}>${esc(c)}</button>`).join("")}</div>`;
+    h += `<div class="choices" ${choiceCols(q)}>${q.choices.map((c, i) => `<button id="ch${i}" onclick="submitMc(${i})" ${r.locked ? "disabled" : ""}>${esc(c)}</button>`).join("")}</div>`;
   }
   if (r.locked) h += `<button class="primary big" style="margin-top:12px" onclick="advance()">Neste →</button>`;
   return h + "</div>";
@@ -961,7 +994,7 @@ function renderSettings(p) {
   return `<details class="card settings"><summary>⚙️ Innstillinger for ${esc(p.name)}</summary>
     <label>Klasse</label>
     <select onchange="setLevel('${p.id}', this.value)">${GRADES.map((g) => `<option value="${g}" ${p.level === g ? "selected" : ""}>${g}. klasse</option>`).join("")}</select>
-    <p class="muted" style="margin:12px 0 4px">${SKILLS[p.level].map((s) => { const st = skillState(p, s.k); return `<span class="tag ${st.mastered ? "done" : ""}">${st.mastered ? "🏅" : "⭐".repeat(st.d)} ${s.n}</span>`; }).join("")}</p>
+    <p class="muted" style="margin:12px 0 4px">${subjectOf(p).n}: ${skillsOf(p).map((s) => { const st = skillState(p, s.k); return `<span class="tag ${st.mastered ? "done" : ""}">${st.mastered ? "🏅" : "⭐".repeat(st.d)} ${s.n}</span>`; }).join("")}</p>
     <p class="muted" style="margin:8px 0">Runder spilt: ${p.rounds} · Rekord: ${p.best || 0} riktige</p>
     <button class="danger" onclick="delProfile('${p.id}')">${delArm === p.id ? "Trykk igjen for å slette spilleren" : "🗑️ Slett spiller"}</button>
   </details>`;
@@ -1081,7 +1114,7 @@ function updSkill(p, key, firstTryRight, firstWrong) {
     st.right++; st.up++; st.down = 0;
     let mastered = null;
     const [lo, hi] = diffOf(p).range;
-    if (st.d === hi) { st.d3++; if (st.d3 >= 10 && !st.mastered) { st.mastered = true; mastered = SKILLS[p.level].find((s) => s.k === key).n; } }
+    if (st.d === hi) { st.d3++; if (st.d3 >= 10 && !st.mastered) { st.mastered = true; mastered = skillsOf(p).find((s) => s.k === key).n; } }
     if (st.up >= 3 && st.d < hi) { st.d++; st.up = 0; }
     return mastered;
   }
@@ -1253,7 +1286,7 @@ function tdPanel() {
   const q = T.q;
   let h = "";
   if (q.figure) h += `<div class="figure">${q.figure}</div>`;
-  h += `<div class="question small">${esc(q.text)}${q.kind === "num" && !q.small && !q.noEq ? " =" : ""}</div>`;
+  h += `<div class="question small">${esc(q.text)}${q.kind === "num" && !q.small && !q.noEq ? " =" : ""}</div>${sayBtn(q.say)}`;
   if (T.showHint) h += `<div class="hint">💡 ${esc(q.hint)}${hintFig(q)}</div>`;
   h += `<div class="feedback ${T.fbClass}" id="td-fb">${T.fb}</div>`;
   if (q.kind === "num") {
@@ -1261,7 +1294,7 @@ function tdPanel() {
     for (const k of ["7", "8", "9", "4", "5", "6", "1", "2", "3", ",", "0", "⌫"]) h += `<button onclick="tdKey('${k}')">${k}</button>`;
     h += `<button class="ok" onclick="tdSubmitNum()">OK</button></div>`;
   } else {
-    h += `<div class="choices" ${q.choices.length === 3 ? 'style="grid-template-columns:1fr 1fr 1fr"' : ""}>${q.choices.map((c, i) => `<button onclick="tdSubmitMc(${i})">${esc(c)}</button>`).join("")}</div>`;
+    h += `<div class="choices" ${choiceCols(q)}>${q.choices.map((c, i) => `<button onclick="tdSubmitMc(${i})">${esc(c)}</button>`).join("")}</div>`;
   }
   el.innerHTML = h;
 }

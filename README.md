@@ -1,6 +1,8 @@
-# Stjernebyggerne – mattespill
+# Stjernebyggerne
 
-Et mattespill i nettleseren for 1.–7. klasse. Oppgavene følger kompetansemålene i læreplanen i matematikk (MAT01-06).
+Et læringsspill i nettleseren for 1.–7. klasse, med oppgaver i matte, norsk og engelsk. Spilleren velger fag på planetsiden, og stjernestøv, planet og trofeer er felles for alle fagene.
+
+Matteoppgavene følger kompetansemålene i læreplanen i matematikk (MAT01-06). Oppgavene i norsk og engelsk er lagt opp etter hva som er vanlig på hvert trinn, og er ikke sjekket mål for mål mot NOR01-08 og ENG01-06.
 
 - Vanlige runder med 10 oppgaver og en bossoppgave
 - Tårnforsvar med fire brett, der riktige svar gir energi til tårn
@@ -8,7 +10,7 @@ Et mattespill i nettleseren for 1.–7. klasse. Oppgavene følger kompetansemål
 - Stjernestøv, butikk og en planet man bygger på
 - Tre vanskelighetsgrader: Lett (svaralternativer), Normal og Utfordrende
 
-Alt man spiller alene ligger i én fil (`index.html`) uten avhengigheter. Fremgangen lagres i nettleseren (localStorage), per enhet.
+Det man spiller alene, ligger i `index.html` og `oppgaver/`, uten avhengigheter. Fremgangen lagres i nettleseren (localStorage), per enhet.
 Samarbeidsbrettene trenger serveren i `server/` (Node og [Colyseus](https://colyseus.io)).
 
 ## Samarbeid
@@ -36,23 +38,32 @@ Mister man kontakten eller frisker opp siden, kommer man inn igjen på samme pla
 
 Serveren lagrer ingenting. Navn og figur finnes i minnet så lenge spillet varer. Nettleseren sier selv fra om et svar er riktig, så det er mulig å jukse.
 
+## Oppgaver
+
+- Matte: `SKILLS` og `GEN` i `index.html`
+- Norsk og engelsk: `oppgaver/norsk.js` og `oppgaver/engelsk.js`. De fleste oppgavene er rader på formen `[oppgave, riktig svar, [feil svar]]`, så det er lett å legge til flere.
+- «Hør på engelsk» bruker stemmene som finnes på enheten.
+
+`oppgaver/oppgaver.test.js` lager mange oppgaver for hvert fag, trinn og nivå, og sjekker at de har ett riktig svar blant ulike svaralternativer.
+
 ## Kjøre lokalt
 
 `npm ci --omit=optional && npm start`, og åpne http://localhost:8080. `npm test` kjører testene.
-Uten samarbeid holder det å åpne `index.html` rett i nettleseren.
+Uten samarbeid holder det å åpne `index.html` rett i nettleseren, så lenge `oppgaver/` ligger ved siden av.
 
 ## Publisering
 
 Hver push til `main` bygger imaget `ghcr.io/sirkro/mattespill:latest` (GitHub Actions, `.github/workflows/image.yml`).
+Spillet het tidligere «mattespill». Imaget, mappen i homelab-repoet og nettadressen beholder det navnet, slik at utrullingen og fremgangen som er lagret i nettleserne, ikke går tapt.
 Imaget bygges også på nytt hver mandag uten mellomlager, slik at rettelser i Alpine-pakkene kommer med. Det publiseres bare når oppstartstesten er grønn.
 Spillet kjører på docker3 i hjemmelabben og vises på https://matte.mlo.no (oppsett i `sirkro/homelab`, `stacks/docker3-portainer/mattespill`).
 Renovate i homelab-repoet lager en PR med ny versjon etter en endring her, og etter at den er merget er spillet oppdatert innen ca. 5 minutter.
 
 ## Test
 
-`test/smoke.sh` starter imaget og sjekker at forsiden svarer med `index.html`, at det går an å lage et samarbeidsrom, at helsesjekken blir grønn og at containeren ikke kjører som root:
+`test/smoke.sh` starter imaget og sjekker at forsiden svarer med `index.html`, at oppgavefilene følger med, at det går an å lage et samarbeidsrom, at helsesjekken blir grønn og at containeren ikke kjører som root:
 
 ```sh
-docker build -t mattespill:test .
-test/smoke.sh mattespill:test
+docker build -t stjernebyggerne:test .
+test/smoke.sh stjernebyggerne:test
 ```

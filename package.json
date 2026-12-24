@@ -1,5 +1,5 @@
 {
-  "name": "mattespill",
+  "name": "stjernebyggerne",
   "private": true,
   "type": "module",
   "engines": {
@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test \"server/*.test.js\""
+    "test": "node --test \"server/*.test.js\" \"oppgaver/*.test.js\""
   },
   "dependencies": {
     "@colyseus/core": "^0.18.30",

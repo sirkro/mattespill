@@ -133,6 +133,7 @@ function renderLobby() {
   return `<div class="topbar"><button class="ghost" data-co="quit">✕ Forlat laget</button><span class="pill">${b.e} ${b.n}</span></div>
     <div class="card center"><p class="muted" style="margin:0">Koden til laget</p><div class="co-code">${esc(room.roomId)}</div>
       <details><summary>Vis QR-kode</summary><div class="co-qr">${qrSvg()}</div></details></div>
+    <div class="card">${subjectPicker(profile())}<p class="muted" style="margin:0">Dere kan velge hvert deres fag.</p></div>
     <div id="co-team" class="co-team"></div><div class="co-status center" id="co-status"></div>
     <button class="primary big" id="co-ready" data-co="ready"></button>
     <p class="sub" style="margin-top:14px">📺 Vil dere ha brettet på TV-en? Åpne spillet der, trykk «Vis samarbeidsbrett på TV» og skriv koden.</p>`;
@@ -234,11 +235,11 @@ function questionPanel() {
   const el = $("co-q"); if (!el) return;
   const q = L.q; let h = "";
   if (q.figure) h += `<div class="figure">${q.figure}</div>`;
-  h += `<div class="question small">${esc(q.text)}${q.kind === "num" && !q.small && !q.noEq ? " =" : ""}</div>`;
+  h += `<div class="question small">${esc(q.text)}${q.kind === "num" && !q.small && !q.noEq ? " =" : ""}</div>${sayBtn(q.say)}`;
   if (L.hint) h += `<div class="hint">💡 ${esc(q.hint)}${hintFig(q)}</div>`;
   h += `<div class="feedback ${L.fbClass}">${L.fb}</div>`;
   if (q.kind === "num") h += `<div class="answer-box" id="co-ans">${esc(L.typed) || "&nbsp;"}</div><div class="keypad">${["7", "8", "9", "4", "5", "6", "1", "2", "3", ",", "0", "⌫"].map((k) => `<button data-co="key" data-arg="${k}">${k}</button>`).join("")}<button class="ok" data-co="ok">OK</button></div>`;
-  else h += `<div class="choices" ${q.choices.length === 3 ? 'style="grid-template-columns:1fr 1fr 1fr"' : ""}>${q.choices.map((c, i) => `<button data-co="mc" data-arg="${i}">${esc(c)}</button>`).join("")}</div>`;
+  else h += `<div class="choices" ${choiceCols(q)}>${q.choices.map((c, i) => `<button data-co="mc" data-arg="${i}">${esc(c)}</button>`).join("")}</div>`;
   el.innerHTML = h;
 }
 const canAnswer = () => room && L && !tv && st().phase === "play" && !st().paused;

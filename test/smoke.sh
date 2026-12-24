@@ -33,6 +33,11 @@ done
 cmp -s "$body" "$root/index.html" || fail "front page is not index.html"
 echo "ok: front page answers 200 with index.html"
 
+for file in norsk engelsk; do
+  curl -sf --max-time 3 "${url}oppgaver/$file.js" | cmp -s - "$root/oppgaver/$file.js" || fail "oppgaver/$file.js is not served"
+done
+echo "ok: question files are served"
+
 room=$(curl -s --max-time 3 -X POST -H 'content-type: application/json' -d '{"board":0}' "${url}matchmake/create/coop") || true
 [[ "$room" == *'"roomId"'* ]] || fail "could not create a multiplayer room: $room"
 echo "ok: multiplayer server creates rooms"

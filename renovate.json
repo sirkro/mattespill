@@ -1,6 +1,34 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
+  "extends": ["config:recommended", "docker:pinDigests"],
+  "timezone": "Europe/Oslo",
+  "schedule": ["* * * * 1"],
+  "separateMajorMinor": false,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": ["security"]
+  },
+  "packageRules": [
+    {
+      "description": "Collect ordinary updates in one weekly pull request",
+      "matchPackageNames": ["*"],
+      "groupName": "weekly updates",
+      "groupSlug": "weekly"
+    },
+    {
+      "description": "Stay on stable nginx, which has even minor versions",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["nginx/nginx-unprivileged"],
+      "allowedVersions": "/^\\d+\\.\\d*[02468]\\./"
+    },
+    {
+      "description": "OSV does not cover Docker images, so treat new versions of the base image as possible security fixes. Renovate only offers LTS versions of node by itself",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["node", "nginx/nginx-unprivileged"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": null,
+      "schedule": ["at any time"],
+      "labels": ["security"]
+    }
   ]
 }

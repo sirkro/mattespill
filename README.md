@@ -67,3 +67,7 @@ Renovate i homelab-repoet lager en PR med ny versjon etter en endring her, og et
 docker build -t stjernebyggerne:test .
 test/smoke.sh stjernebyggerne:test
 ```
+
+## Lisens
+
+[MIT](LICENSE). Avhengighetene har sine egne lisenser.

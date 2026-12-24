@@ -1,5 +1,5 @@
 # Static web server for the game. Listens on 8080 as a non-root user.
-FROM nginx/nginx-unprivileged:1.30.9-alpine-slim@sha256:68069c02fe0c6c463c156022a2f082488504adef547c2423e94e01e1d92646fd
+FROM nginx/nginx-unprivileged:1.31.11-alpine-slim@sha256:41186d0f4620ce732fbd36d2119ddc33df5b8e608cebbda849bf46ffbbfa2eaa
 # The digest pins the base image, so Alpine security fixes only arrive through this upgrade.
 USER root
 RUN apk upgrade --no-cache
